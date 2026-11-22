@@ -1,0 +1,38 @@
+[package]
+name = "program"
+description = "propAMM Solana program"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+core = { path = "../core" }
+pinocchio = { workspace = true, features = ["copy", "cpi"] }
+pinocchio-system = { workspace = true }
+pinocchio-token = { workspace = true }
+pinocchio-token-2022 = { workspace = true }
+bytemuck = { workspace = true }
+
+# Host unit tests re-derive vault PDAs. On-chain builds use the runtime syscall.
+[target.'cfg(not(any(target_os = "solana", target_arch = "bpf")))'.dependencies]
+solana-address = { version = "=2.10.0", default-features = false, features = ["curve25519", "syscalls"] }
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "lib"]
+
+[dev-dependencies]
+core = { path = "../core" }
+harness = { path = "../harness" }
+bytemuck = { workspace = true }
+pinocchio = { workspace = true, features = ["copy"] }
+solana-instruction = "4.0.0"
+solana-pubkey = "4.1.0"
+solana-sdk-ids = "3.1.0"
+
+[features]
+# Enable the Pinocchio entrypoint when building the SBF binary.
+bpf-entrypoint = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

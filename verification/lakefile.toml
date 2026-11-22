@@ -1,0 +1,17 @@
+name = "propamm-verification"
+defaultTargets = ["PropammCore"]
+
+[[require]]
+name = "aeneas"
+git = "https://github.com/AeneasVerif/aeneas"
+rev = "b434e6e83413c88a359dd15a2068885ccc4744c2"
+subDir = "backends/lean"
+
+[[lean_lib]]
+name = "Generated"
+
+[[lean_lib]]
+name = "Proofs"
+
+[[lean_lib]]
+name = "PropammCore"

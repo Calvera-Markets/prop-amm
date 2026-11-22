@@ -1,0 +1,19 @@
+[package]
+name = "client"
+description = "Off-chain propAMM client that builds core instructions, derives pool and vault addresses, and simulates short-swap quotes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+core = { path = "../core" }
+bytemuck = { workspace = true }
+# Same host address crate the program uses to derive PDAs off chain.
+solana-address = { version = "=2.10.0", default-features = false, features = ["curve25519", "syscalls"] }
+
+[dev-dependencies]
+program = { path = "../program" }
+bytemuck = { workspace = true }
+
+[lib]
+path = "src/lib.rs"

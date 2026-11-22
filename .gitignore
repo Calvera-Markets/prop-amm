@@ -1,0 +1,10 @@
+/target
+/result
+/result-*
+**/*.rs.bk
+verification/.lake
+verification/lakefile.olean
+verification/.aeneas
+verification/result
+verification/result-*
+**/.lake

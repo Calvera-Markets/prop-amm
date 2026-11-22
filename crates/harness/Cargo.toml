@@ -1,0 +1,47 @@
+[package]
+name = "harness"
+description = "In-process Mollusk harness that loads the propAMM program, funds fixture accounts, and submits instructions"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+core = { path = "../core" }
+bincode = "1.3.3"
+mollusk-svm = "=0.18.1"
+serde = "1.0"
+solana-account = "5.0.0"
+# Mollusk 0.18.1 is built against Agave 4.4. Cargo would otherwise select 4.5,
+# whose SVM message trait no longer matches Mollusk.
+solana-bpf-loader-program = "=4.4.2"
+solana-clock = "4.0.0"
+solana-compute-budget = "=4.4.2"
+solana-instruction = "4.0.0"
+solana-instructions-sysvar = "5.0.0"
+solana-packet = "=4.4.1"
+solana-program-runtime = "=4.4.2"
+solana-pubkey = "4.1.0"
+solana-rent = "=4.4.0"
+solana-svm = "=4.4.2"
+solana-svm-callback = "=4.4.2"
+solana-svm-feature-set = "=4.4.2"
+solana-svm-log-collector = "=4.4.2"
+solana-svm-measure = "=4.4.2"
+solana-svm-timings = "=4.4.2"
+solana-svm-type-overrides = "=4.4.2"
+solana-syscalls = "=4.4.2"
+solana-system-program = "=4.4.2"
+solana-sysvar = "5.0.0"
+mollusk-svm-programs-token = "=0.18.1"
+solana-transaction-context = "=4.4.2"
+
+[dev-dependencies]
+core = { path = "../core" }
+client = { path = "../client" }
+program = { path = "../program" }
+bytemuck = { workspace = true }
+pinocchio = { workspace = true }
+solana-sdk-ids = "3.1.0"
+
+[lib]
+path = "src/lib.rs"

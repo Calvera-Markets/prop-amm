@@ -1,0 +1,12 @@
+[package]
+name = "core"
+description = "propAMM quote SDK"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+# Rust already ships a crate named `core`. Keep that rustc name off this
+# package so no_std dependents still resolve `core::mem` and the 2021 prelude.
+name = "propamm_core"
+path = "src/lib.rs"
