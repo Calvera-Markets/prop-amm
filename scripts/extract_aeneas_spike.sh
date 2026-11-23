@@ -64,7 +64,6 @@ echo "extract_aeneas_spike: Aeneas $($AENEAS_BIN -version 2>/dev/null || true)"
     --start-from=propamm_core::finish::finish_search \
     --start-from=propamm_core::accept::accept_setup \
     --start-from=propamm_core::accept::accept_ladder \
-    --start-from=propamm_core::accept::accept_schedule \
     --start-from=propamm_core::accept::accept_curve_bands \
     --start-from=propamm_core::accept::accept_oracle_bands \
     --start-from=propamm_core::accept::curve_check \

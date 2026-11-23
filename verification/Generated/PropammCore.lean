@@ -73,77 +73,72 @@ axiom core.result.Result.err
   {T : Type _} {E : Type _} : core.result.Result T E → Result (Option E)
 
 /-- [propamm_core::constants::LADDER_KEY_LIMIT]
-    Source: 'crates/core/src/constants.rs', lines 43:0-43:41
+    Source: 'crates/core/src/constants.rs', lines 40:0-40:41
     Visibility: public -/
 @[global_simps, irreducible]
 def constants.LADDER_KEY_LIMIT : Std.I64 := 50001#i64
 
 /-- [propamm_core::accept::LADDER_KEY_MAX]
-    Source: 'crates/core/src/accept.rs', lines 18:0-18:58 -/
+    Source: 'crates/core/src/accept.rs', lines 16:0-16:58 -/
 @[global_simps, irreducible]
 def accept.LADDER_KEY_MAX : Result Std.U64 := do
   let i ← lift (IScalar.hcast .U64 constants.LADDER_KEY_LIMIT)
   i - 1#u64
 
-/-- [propamm_core::accept::SCHEDULE_SECOND_WORD_MAX]
-    Source: 'crates/core/src/accept.rs', lines 21:0-21:46 -/
-@[global_simps, irreducible]
-def accept.SCHEDULE_SECOND_WORD_MAX : Std.U64 := 500000#u64
-
 /-- [propamm_core::accept::LOW_SIDE_HIGH_CLAMP_ABOVE]
-    Source: 'crates/core/src/accept.rs', lines 24:0-24:42 -/
+    Source: 'crates/core/src/accept.rs', lines 19:0-19:42 -/
 @[global_simps, irreducible]
 def accept.LOW_SIDE_HIGH_CLAMP_ABOVE : Std.I64 := (-2)#i64
 
 /-- [propamm_core::accept::LOW_SIDE_HIGH_CLAMP_TO]
-    Source: 'crates/core/src/accept.rs', lines 27:0-27:39 -/
+    Source: 'crates/core/src/accept.rs', lines 22:0-22:39 -/
 @[global_simps, irreducible]
 def accept.LOW_SIDE_HIGH_CLAMP_TO : Std.I64 := (-1)#i64
 
 /-- [propamm_core::accept::LOW_SIDE_LOW_CLAMP_BELOW]
-    Source: 'crates/core/src/accept.rs', lines 30:0-30:65 -/
+    Source: 'crates/core/src/accept.rs', lines 25:0-25:65 -/
 @[global_simps, irreducible]
 def accept.LOW_SIDE_LOW_CLAMP_BELOW : Std.I64 := (-9223372036854775805)#i64
 
 /-- [propamm_core::accept::LOW_SIDE_LOW_CLAMP_TO]
-    Source: 'crates/core/src/accept.rs', lines 33:0-33:62 -/
+    Source: 'crates/core/src/accept.rs', lines 28:0-28:62 -/
 @[global_simps, irreducible]
 def accept.LOW_SIDE_LOW_CLAMP_TO : Std.I64 := (-9223372036854775806)#i64
 
 /-- [propamm_core::accept::HIGH_SIDE_HIGH_CLAMP_ABOVE]
-    Source: 'crates/core/src/accept.rs', lines 36:0-36:66 -/
+    Source: 'crates/core/src/accept.rs', lines 31:0-31:66 -/
 @[global_simps, irreducible]
 def accept.HIGH_SIDE_HIGH_CLAMP_ABOVE : Std.I64 := 9223372036854775805#i64
 
 /-- [propamm_core::accept::HIGH_SIDE_HIGH_CLAMP_TO]
-    Source: 'crates/core/src/accept.rs', lines 39:0-39:63 -/
+    Source: 'crates/core/src/accept.rs', lines 34:0-34:63 -/
 @[global_simps, irreducible]
 def accept.HIGH_SIDE_HIGH_CLAMP_TO : Std.I64 := 9223372036854775806#i64
 
 /-- [propamm_core::accept::HIGH_SIDE_LOW_CLAMP_BELOW]
-    Source: 'crates/core/src/accept.rs', lines 42:0-42:41 -/
+    Source: 'crates/core/src/accept.rs', lines 37:0-37:41 -/
 @[global_simps, irreducible]
 def accept.HIGH_SIDE_LOW_CLAMP_BELOW : Std.I64 := 2#i64
 
 /-- [propamm_core::accept::HIGH_SIDE_LOW_CLAMP_TO]
-    Source: 'crates/core/src/accept.rs', lines 45:0-45:38 -/
+    Source: 'crates/core/src/accept.rs', lines 40:0-40:38 -/
 @[global_simps, irreducible]
 def accept.HIGH_SIDE_LOW_CLAMP_TO : Std.I64 := 1#i64
 
 /-- [propamm_core::accept::CURVE_CHECK_MARK_SCALE]
-    Source: 'crates/core/src/accept.rs', lines 48:0-48:38 -/
+    Source: 'crates/core/src/accept.rs', lines 43:0-43:38 -/
 @[global_simps, irreducible]
 def accept.CURVE_CHECK_MARK_SCALE : Std.I64 := 3#i64
 
 /-- [propamm_core::accept::PACKED_SUBTRACTION_HIGH_LIMB_MAX]
-    Source: 'crates/core/src/accept.rs', lines 51:0-51:63 -/
+    Source: 'crates/core/src/accept.rs', lines 46:0-46:63 -/
 @[global_simps, irreducible]
 def accept.PACKED_SUBTRACTION_HIGH_LIMB_MAX : Result Std.I64 := do
   let i ← 1#i64 <<< 48#i32
   i - 1#i64
 
 /-- [propamm_core::accept::CurveProbeSide]
-    Source: 'crates/core/src/accept.rs', lines 55:0-60:1
+    Source: 'crates/core/src/accept.rs', lines 50:0-55:1
     Visibility: public -/
 @[discriminant isize]
 inductive accept.CurveProbeSide where
@@ -151,21 +146,21 @@ inductive accept.CurveProbeSide where
 | High : accept.CurveProbeSide
 
 /-- [propamm_core::accept::VaultBalances]
-    Source: 'crates/core/src/accept.rs', lines 64:0-69:1
+    Source: 'crates/core/src/accept.rs', lines 59:0-64:1
     Visibility: public -/
 structure accept.VaultBalances where
   vault_a : Std.U64
   vault_b : Std.U64
 
 /-- [propamm_core::quote::LadderPair]
-    Source: 'crates/core/src/quote.rs', lines 163:0-168:1
+    Source: 'crates/core/src/quote.rs', lines 137:0-142:1
     Visibility: public -/
 structure quote.LadderPair where
   key : Std.U64
   value : Std.I64
 
 /-- [propamm_core::quote::DivisorPair]
-    Source: 'crates/core/src/quote.rs', lines 150:0-155:1
+    Source: 'crates/core/src/quote.rs', lines 124:0-129:1
     Visibility: public -/
 structure quote.DivisorPair where
   first : Std.I64
@@ -179,7 +174,7 @@ structure math.fp48.Fp48 where
   hi : Std.I64
 
 /-- [propamm_core::quote::OracleBand]
-    Source: 'crates/core/src/quote.rs', lines 128:0-144:1
+    Source: 'crates/core/src/quote.rs', lines 102:0-118:1
     Visibility: public -/
 structure quote.OracleBand where
   coefficient : math.fp48.Fp48
@@ -191,7 +186,7 @@ structure quote.OracleBand where
   _pad : Array Std.U8 7#usize
 
 /-- [propamm_core::quote::CurveBand]
-    Source: 'crates/core/src/quote.rs', lines 108:0-120:1
+    Source: 'crates/core/src/quote.rs', lines 82:0-94:1
     Visibility: public -/
 structure quote.CurveBand where
   coefficient : math.fp48.Fp48
@@ -201,22 +196,21 @@ structure quote.CurveBand where
   _pad : Array Std.U8 7#usize
 
 /-- [propamm_core::quote::PoolPhase]
-    Source: 'crates/core/src/quote.rs', lines 72:0-79:1
+    Source: 'crates/core/src/quote.rs', lines 46:0-53:1
     Visibility: public -/
 @[discriminant u64]
 inductive quote.PoolPhase where
-| GateKeySet : quote.PoolPhase
+| Created : quote.PoolPhase
 | DirectionScalesSet : quote.PoolPhase
 | LiveQuotes : quote.PoolPhase
 
 /-- [propamm_core::accept::AcceptanceInput]
-    Source: 'crates/core/src/accept.rs', lines 72:0-93:1
+    Source: 'crates/core/src/accept.rs', lines 67:0-86:1
     Visibility: public -/
 structure accept.AcceptanceInput where
   curve_bands : Array quote.CurveBand 3#usize
   oracle_bands : Array quote.OracleBand 3#usize
   ladder : Array quote.LadderPair 10#usize
-  schedule : Array Std.U64 10#usize
   vaults : Option accept.VaultBalances
   published_price : math.fp48.Fp48
   live_price : math.fp48.Fp48
@@ -225,7 +219,7 @@ structure accept.AcceptanceInput where
   divisors : quote.DivisorPair
 
 /-- [propamm_core::accept::CurveCheckInput]
-    Source: 'crates/core/src/accept.rs', lines 96:0-114:1
+    Source: 'crates/core/src/accept.rs', lines 89:0-107:1
     Visibility: public -/
 structure accept.CurveCheckInput where
   curve_bands : Array quote.CurveBand 3#usize
@@ -238,7 +232,7 @@ structure accept.CurveCheckInput where
   divisors : quote.DivisorPair
 
 /-- [propamm_core::error::CoreError]
-    Source: 'crates/core/src/error.rs', lines 5:0-86:1
+    Source: 'crates/core/src/error.rs', lines 5:0-79:1
     Visibility: public -/
 @[discriminant isize]
 inductive error.CoreError where
@@ -251,7 +245,6 @@ inductive error.CoreError where
 | NegativeSquareRoot : error.CoreError
 | InvalidMode : error.CoreError
 | InvalidLadder : error.CoreError
-| InvalidSchedule : error.CoreError
 | InvalidCurveBands : error.CoreError
 | InvalidOracleBands : error.CoreError
 | OracleSanity : error.CoreError
@@ -260,9 +253,7 @@ inductive error.CoreError where
 | NegativeInventoryMark : error.CoreError
 | NonPositiveDivisor : error.CoreError
 | NonPositivePrice : error.CoreError
-| ZeroRatio : error.CoreError
 | ZeroCurveStep : error.CoreError
-| ZeroShapedStep : error.CoreError
 | NegativeRemainder : error.CoreError
 | AmountExceedsSignedMax : error.CoreError
 | NegativeTradeStep : error.CoreError
@@ -843,7 +834,7 @@ def math.fp48.trunc_shr48_wide
   math.i256.I256.to_i128 i
 
 /-- [propamm_core::accept::priced_vault_b_fits]:
-    Source: 'crates/core/src/accept.rs', lines 489:0-501:1 -/
+    Source: 'crates/core/src/accept.rs', lines 455:0-467:1 -/
 def accept.priced_vault_b_fits
   (vaults : accept.VaultBalances) (price : math.fp48.Fp48) :
   Result (core.result.Result Unit error.CoreError)
@@ -878,19 +869,19 @@ def accept.priced_vault_b_fits
       Unit (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::accept::current_price]:
-    Source: 'crates/core/src/accept.rs', lines 466:0-471:1 -/
+    Source: 'crates/core/src/accept.rs', lines 432:0-437:1 -/
 def accept.current_price
   (phase : quote.PoolPhase) (published_price : math.fp48.Fp48)
   (live_price : math.fp48.Fp48) :
   Result math.fp48.Fp48
   := do
   match phase with
-  | quote.PoolPhase.GateKeySet => ok published_price
+  | quote.PoolPhase.Created => ok published_price
   | quote.PoolPhase.DirectionScalesSet => ok published_price
   | quote.PoolPhase.LiveQuotes => ok live_price
 
 /-- [propamm_core::accept::bound_fit]:
-    Source: 'crates/core/src/accept.rs', lines 448:0-464:1
+    Source: 'crates/core/src/accept.rs', lines 414:0-430:1
     Visibility: public -/
 def accept.bound_fit
   (vaults : accept.VaultBalances) (phase : quote.PoolPhase)
@@ -907,7 +898,7 @@ def accept.bound_fit
     else accept.priced_vault_b_fits vaults price
 
 /-- [propamm_core::accept::bound_flag_set]:
-    Source: 'crates/core/src/accept.rs', lines 473:0-487:1 -/
+    Source: 'crates/core/src/accept.rs', lines 439:0-453:1 -/
 def accept.bound_flag_set
   (vaults : Option accept.VaultBalances) (phase : quote.PoolPhase)
   (published_price : math.fp48.Fp48) (live_price : math.fp48.Fp48) :
@@ -939,8 +930,6 @@ def accept.bound_flag_set
         ok (core.result.Result.Err error.CoreError.InvalidMode)
       | error.CoreError.InvalidLadder =>
         ok (core.result.Result.Err error.CoreError.InvalidLadder)
-      | error.CoreError.InvalidSchedule =>
-        ok (core.result.Result.Err error.CoreError.InvalidSchedule)
       | error.CoreError.InvalidCurveBands =>
         ok (core.result.Result.Err error.CoreError.InvalidCurveBands)
       | error.CoreError.InvalidOracleBands =>
@@ -955,12 +944,8 @@ def accept.bound_flag_set
       | error.CoreError.NonPositiveDivisor =>
         ok (core.result.Result.Err error.CoreError.NonPositiveDivisor)
       | error.CoreError.NonPositivePrice => ok (core.result.Result.Ok false)
-      | error.CoreError.ZeroRatio =>
-        ok (core.result.Result.Err error.CoreError.ZeroRatio)
       | error.CoreError.ZeroCurveStep =>
         ok (core.result.Result.Err error.CoreError.ZeroCurveStep)
-      | error.CoreError.ZeroShapedStep =>
-        ok (core.result.Result.Err error.CoreError.ZeroShapedStep)
       | error.CoreError.NegativeRemainder =>
         ok (core.result.Result.Err error.CoreError.NegativeRemainder)
       | error.CoreError.AmountExceedsSignedMax =>
@@ -1683,7 +1668,7 @@ def math.mode.apply_mode
   | _ => ok (core.result.Result.Err error.CoreError.InvalidMode)
 
 /-- [propamm_core::accept::accept_divisors]:
-    Source: 'crates/core/src/accept.rs', lines 201:0-207:1
+    Source: 'crates/core/src/accept.rs', lines 167:0-173:1
     Visibility: public -/
 def accept.accept_divisors
   (divisors : quote.DivisorPair) :
@@ -1697,7 +1682,7 @@ def accept.accept_divisors
     else ok (core.result.Result.Ok ())
 
 /-- [propamm_core::accept::band_divisor]:
-    Source: 'crates/core/src/accept.rs', lines 503:0-509:1 -/
+    Source: 'crates/core/src/accept.rs', lines 469:0-475:1 -/
 def accept.band_divisor
   (divisors : quote.DivisorPair) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -1717,7 +1702,7 @@ def accept.band_divisor
       Std.I128 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::accept::screen_nonlinear_mode]:
-    Source: 'crates/core/src/accept.rs', lines 530:0-554:1 -/
+    Source: 'crates/core/src/accept.rs', lines 496:0-520:1 -/
 def accept.screen_nonlinear_mode
   (mode : Std.U8) (inventory_mark : Std.I64) (divisors : quote.DivisorPair) :
   Result (core.result.Result Unit error.CoreError)
@@ -1767,8 +1752,6 @@ def accept.screen_nonlinear_mode
                 ok (core.result.Result.Err error.CoreError.InvalidMode)
               | error.CoreError.InvalidLadder =>
                 ok (core.result.Result.Err error.CoreError.InvalidLadder)
-              | error.CoreError.InvalidSchedule =>
-                ok (core.result.Result.Err error.CoreError.InvalidSchedule)
               | error.CoreError.InvalidCurveBands =>
                 ok (core.result.Result.Err error.CoreError.InvalidCurveBands)
               | error.CoreError.InvalidOracleBands =>
@@ -1786,12 +1769,8 @@ def accept.screen_nonlinear_mode
                 ok (core.result.Result.Err error.CoreError.NonPositiveDivisor)
               | error.CoreError.NonPositivePrice =>
                 ok (core.result.Result.Err error.CoreError.NonPositivePrice)
-              | error.CoreError.ZeroRatio =>
-                ok (core.result.Result.Err error.CoreError.ZeroRatio)
               | error.CoreError.ZeroCurveStep =>
                 ok (core.result.Result.Err error.CoreError.ZeroCurveStep)
-              | error.CoreError.ZeroShapedStep =>
-                ok (core.result.Result.Err error.CoreError.ZeroShapedStep)
               | error.CoreError.NegativeRemainder =>
                 ok (core.result.Result.Err error.CoreError.NegativeRemainder)
               | error.CoreError.AmountExceedsSignedMax =>
@@ -1841,7 +1820,7 @@ def accept.screen_nonlinear_mode
           Unit (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::accept::screen_mode]:
-    Source: 'crates/core/src/accept.rs', lines 511:0-528:1 -/
+    Source: 'crates/core/src/accept.rs', lines 477:0-494:1 -/
 def accept.screen_mode
   (band : quote.CurveBand) (bound_flag : Bool) (inventory_mark : Std.I64)
   (divisors : quote.DivisorPair) :
@@ -1867,7 +1846,7 @@ def accept.screen_mode
 def constants.CURVE_BAND_COUNT : Std.Usize := 3#usize
 
 /-- [propamm_core::accept::point_in_band]:
-    Source: 'crates/core/src/accept.rs', lines 634:0-636:1 -/
+    Source: 'crates/core/src/accept.rs', lines 600:0-602:1 -/
 def accept.point_in_band
   (point : Std.I64) (band : quote.CurveBand) : Result Bool := do
   if point >= band.low_edge
@@ -1875,7 +1854,7 @@ def accept.point_in_band
   else ok false
 
 /-- [propamm_core::accept::neighbor_of]:
-    Source: 'crates/core/src/accept.rs', lines 627:0-632:1 -/
+    Source: 'crates/core/src/accept.rs', lines 593:0-598:1 -/
 def accept.neighbor_of
   (band : quote.CurveBand) (side : accept.CurveProbeSide) :
   Result (Option Std.I64)
@@ -1885,7 +1864,7 @@ def accept.neighbor_of
   | accept.CurveProbeSide.High => ok (I64.checked_add band.high_edge 1#i64)
 
 /-- [propamm_core::accept::neighbor_outside_every_earlier]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 618:4-623:5 -/
+    Source: 'crates/core/src/accept.rs', lines 584:4-589:5 -/
 @[rust_loop_body]
 def accept.neighbor_outside_every_earlier_loop.body
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -1904,7 +1883,7 @@ def accept.neighbor_outside_every_earlier_loop.body
   else ok (done outside)
 
 /-- [propamm_core::accept::neighbor_outside_every_earlier]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 618:4-623:5 -/
+    Source: 'crates/core/src/accept.rs', lines 584:4-589:5 -/
 @[rust_loop]
 def accept.neighbor_outside_every_earlier_loop
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -1918,7 +1897,7 @@ def accept.neighbor_outside_every_earlier_loop
     (outside, earlier)
 
 /-- [propamm_core::accept::neighbor_outside_every_earlier]:
-    Source: 'crates/core/src/accept.rs', lines 611:0-625:1 -/
+    Source: 'crates/core/src/accept.rs', lines 577:0-591:1 -/
 @[reducible]
 def accept.neighbor_outside_every_earlier
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -1928,7 +1907,7 @@ def accept.neighbor_outside_every_earlier
   accept.neighbor_outside_every_earlier_loop bands index neighbor true 0#usize
 
 /-- [propamm_core::accept::clamp_band]:
-    Source: 'crates/core/src/accept.rs', lines 556:0-578:1 -/
+    Source: 'crates/core/src/accept.rs', lines 522:0-544:1 -/
 def accept.clamp_band
   (band : quote.CurveBand) (side : accept.CurveProbeSide) :
   Result (Std.I64 × Std.I64)
@@ -1952,7 +1931,7 @@ def accept.clamp_band
     else ok (band.low_edge, high)
 
 /-- [propamm_core::accept::later_band_selected]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 593:4-607:5 -/
+    Source: 'crates/core/src/accept.rs', lines 559:4-573:5 -/
 @[rust_loop_body]
 def accept.later_band_selected_loop.body
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -1991,7 +1970,7 @@ def accept.later_band_selected_loop.body
   else ok (done (outside_every_earlier, neighbor_selects))
 
 /-- [propamm_core::accept::later_band_selected]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 593:4-607:5 -/
+    Source: 'crates/core/src/accept.rs', lines 559:4-573:5 -/
 @[rust_loop]
 def accept.later_band_selected_loop
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -2007,7 +1986,7 @@ def accept.later_band_selected_loop
     (outside_every_earlier, neighbor_selects, earlier)
 
 /-- [propamm_core::accept::later_band_selected]:
-    Source: 'crates/core/src/accept.rs', lines 580:0-609:1 -/
+    Source: 'crates/core/src/accept.rs', lines 546:0-575:1 -/
 def accept.later_band_selected
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
   (side : accept.CurveProbeSide) :
@@ -2027,7 +2006,7 @@ def accept.later_band_selected
   else ok (core.result.Result.Ok neighbor_selects)
 
 /-- [propamm_core::accept::curve_band_probe]:
-    Source: 'crates/core/src/accept.rs', lines 319:0-332:1
+    Source: 'crates/core/src/accept.rs', lines 285:0-298:1
     Visibility: public -/
 def accept.curve_band_probe
   (bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -2045,7 +2024,7 @@ def accept.curve_band_probe
     else accept.later_band_selected bands index side
 
 /-- [propamm_core::accept::record_side_screen]:
-    Source: 'crates/core/src/accept.rs', lines 419:0-439:1 -/
+    Source: 'crates/core/src/accept.rs', lines 385:0-405:1 -/
 def accept.record_side_screen
   (failure : Option error.CoreError)
   (curve_bands : Array quote.CurveBand 3#usize) (index : Std.Usize)
@@ -2075,7 +2054,7 @@ def accept.record_side_screen
 def constants.ORACLE_BAND_COUNT : Std.Usize := 3#usize
 
 /-- [propamm_core::accept::oracle_packed_subtraction_sane]:
-    Source: 'crates/core/src/accept.rs', lines 301:0-310:1
+    Source: 'crates/core/src/accept.rs', lines 267:0-276:1
     Visibility: public -/
 def accept.oracle_packed_subtraction_sane
   (subtraction : math.fp48.Fp48) (low_bound : Std.U64) :
@@ -2099,7 +2078,7 @@ def accept.oracle_packed_subtraction_sane
   else ok (core.result.Result.Err error.CoreError.OracleSanity)
 
 /-- [propamm_core::accept::accept_oracle_bands]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 268:4-289:5
+    Source: 'crates/core/src/accept.rs', lines 234:4-255:5
     Visibility: public -/
 @[rust_loop_body]
 def accept.accept_oracle_bands_loop.body
@@ -2166,7 +2145,7 @@ def accept.accept_oracle_bands_loop.body
   else ok (done failure)
 
 /-- [propamm_core::accept::accept_oracle_bands]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 268:4-289:5
+    Source: 'crates/core/src/accept.rs', lines 234:4-255:5
     Visibility: public -/
 @[rust_loop]
 def accept.accept_oracle_bands_loop
@@ -2180,7 +2159,7 @@ def accept.accept_oracle_bands_loop
     (failure, index)
 
 /-- [propamm_core::accept::accept_oracle_bands]:
-    Source: 'crates/core/src/accept.rs', lines 265:0-294:1
+    Source: 'crates/core/src/accept.rs', lines 231:0-260:1
     Visibility: public -/
 def accept.accept_oracle_bands
   (bands : Array quote.OracleBand 3#usize) :
@@ -2192,7 +2171,7 @@ def accept.accept_oracle_bands
   | some err => ok (core.result.Result.Err err)
 
 /-- [propamm_core::accept::accept_curve_bands]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 218:4-241:5
+    Source: 'crates/core/src/accept.rs', lines 184:4-207:5
     Visibility: public -/
 @[rust_loop_body]
 def accept.accept_curve_bands_loop.body
@@ -2256,7 +2235,7 @@ def accept.accept_curve_bands_loop.body
   else ok (done failure)
 
 /-- [propamm_core::accept::accept_curve_bands]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 218:4-241:5
+    Source: 'crates/core/src/accept.rs', lines 184:4-207:5
     Visibility: public -/
 @[rust_loop]
 def accept.accept_curve_bands_loop
@@ -2270,7 +2249,7 @@ def accept.accept_curve_bands_loop
     (failure, index)
 
 /-- [propamm_core::accept::accept_curve_bands]:
-    Source: 'crates/core/src/accept.rs', lines 215:0-258:1
+    Source: 'crates/core/src/accept.rs', lines 181:0-224:1
     Visibility: public -/
 def accept.accept_curve_bands
   (bands : Array quote.CurveBand 3#usize) :
@@ -2302,7 +2281,7 @@ def accept.accept_curve_bands
   | some err => ok (core.result.Result.Err err)
 
 /-- [propamm_core::accept::accept_inventory_mark]:
-    Source: 'crates/core/src/accept.rs', lines 192:0-198:1
+    Source: 'crates/core/src/accept.rs', lines 158:0-164:1
     Visibility: public -/
 def accept.accept_inventory_mark
   (inventory_mark : Std.I64) :
@@ -2313,7 +2292,7 @@ def accept.accept_inventory_mark
   else ok (core.result.Result.Ok ())
 
 /-- [propamm_core::accept::curve_check]:
-    Source: 'crates/core/src/accept.rs', lines 344:0-417:1
+    Source: 'crates/core/src/accept.rs', lines 310:0-383:1
     Visibility: public -/
 def accept.curve_check
   (input : accept.CurveCheckInput) :
@@ -2384,74 +2363,6 @@ def accept.curve_check
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Unit (core.convert.FromSame error.CoreError) residual
 
-/-- [propamm_core::constants::SCHEDULE_ENTRY_COUNT]
-    Source: 'crates/core/src/constants.rs', lines 31:0-31:43
-    Visibility: public -/
-@[global_simps, irreducible]
-def constants.SCHEDULE_ENTRY_COUNT : Std.Usize := 10#usize
-
-/-- [propamm_core::accept::accept_schedule]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 179:4-184:5
-    Visibility: public -/
-@[rust_loop_body]
-def accept.accept_schedule_loop.body
-  (schedule : Array Std.U64 10#usize) (failure : Option error.CoreError)
-  (index : Std.Usize) :
-  Result (ControlFlow ((Option error.CoreError) × Std.Usize) (Option
-    error.CoreError))
-  := do
-  if index < constants.SCHEDULE_ENTRY_COUNT
-  then
-    let i ← Array.index_usize schedule index
-    let i1 ← index - 2#usize
-    let i2 ← Array.index_usize schedule i1
-    let failure1 ←
-      if i > i2
-      then
-        let b := core.option.Option.is_none failure
-        if b
-        then ok (some error.CoreError.InvalidSchedule)
-        else ok failure
-      else ok failure
-    let index1 ← index + 1#usize
-    ok (cont (failure1, index1))
-  else ok (done failure)
-
-/-- [propamm_core::accept::accept_schedule]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 179:4-184:5
-    Visibility: public -/
-@[rust_loop]
-def accept.accept_schedule_loop
-  (schedule : Array Std.U64 10#usize) (failure : Option error.CoreError)
-  (index : Std.Usize) :
-  Result (Option error.CoreError)
-  := do
-  loop
-    (fun (failure1, index1) => accept.accept_schedule_loop.body schedule
-      failure1 index1)
-    (failure, index)
-
-/-- [propamm_core::accept::accept_schedule]:
-    Source: 'crates/core/src/accept.rs', lines 170:0-189:1
-    Visibility: public -/
-def accept.accept_schedule
-  (schedule : Array Std.U64 10#usize) :
-  Result (core.result.Result Unit error.CoreError)
-  := do
-  let i ← Array.index_usize schedule 1#usize
-  if i > accept.SCHEDULE_SECOND_WORD_MAX
-  then ok (core.result.Result.Err error.CoreError.InvalidSchedule)
-  else
-    let i1 ← constants.SCHEDULE_ENTRY_COUNT - 1#usize
-    let i2 ← Array.index_usize schedule i1
-    if i2 != 0#u64
-    then ok (core.result.Result.Err error.CoreError.InvalidSchedule)
-    else
-      let failure ← accept.accept_schedule_loop schedule none 2#usize
-      match failure with
-      | none => ok (core.result.Result.Ok ())
-      | some err => ok (core.result.Result.Err err)
-
 /-- [propamm_core::constants::LADDER_PAIR_COUNT]
     Source: 'crates/core/src/constants.rs', lines 28:0-28:40
     Visibility: public -/
@@ -2459,7 +2370,7 @@ def accept.accept_schedule
 def constants.LADDER_PAIR_COUNT : Std.Usize := 10#usize
 
 /-- [propamm_core::accept::accept_ladder]: loop body 0:
-    Source: 'crates/core/src/accept.rs', lines 144:4-159:5
+    Source: 'crates/core/src/accept.rs', lines 135:4-150:5
     Visibility: public -/
 @[rust_loop_body]
 def accept.accept_ladder_loop.body
@@ -2507,7 +2418,7 @@ def accept.accept_ladder_loop.body
   else ok (done failure)
 
 /-- [propamm_core::accept::accept_ladder]: loop 0:
-    Source: 'crates/core/src/accept.rs', lines 144:4-159:5
+    Source: 'crates/core/src/accept.rs', lines 135:4-150:5
     Visibility: public -/
 @[rust_loop]
 def accept.accept_ladder_loop
@@ -2521,7 +2432,7 @@ def accept.accept_ladder_loop
     (failure, index)
 
 /-- [propamm_core::accept::accept_ladder]:
-    Source: 'crates/core/src/accept.rs', lines 141:0-164:1
+    Source: 'crates/core/src/accept.rs', lines 132:0-155:1
     Visibility: public -/
 def accept.accept_ladder
   (ladder : Array quote.LadderPair 10#usize) :
@@ -2533,50 +2444,43 @@ def accept.accept_ladder
   | some err => ok (core.result.Result.Err err)
 
 /-- [propamm_core::accept::accept_setup]:
-    Source: 'crates/core/src/accept.rs', lines 118:0-135:1
+    Source: 'crates/core/src/accept.rs', lines 110:0-126:1
     Visibility: public -/
 def accept.accept_setup
   (input : accept.AcceptanceInput) :
   Result (core.result.Result Unit error.CoreError)
   := do
-  let r ← accept.accept_schedule input.schedule
+  let r ← accept.accept_inventory_mark input.inventory_mark
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue _ =>
-    let r1 ← accept.accept_inventory_mark input.inventory_mark
+    let r1 ← accept.accept_divisors input.divisors
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue _ =>
-      let r2 ← accept.accept_divisors input.divisors
+      let r2 ← accept.accept_ladder input.ladder
       let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
       match cf2 with
       | core.ops.control_flow.ControlFlow.Continue _ =>
-        let r3 ← accept.accept_ladder input.ladder
+        let r3 ← accept.accept_curve_bands input.curve_bands
         let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
         match cf3 with
         | core.ops.control_flow.ControlFlow.Continue _ =>
-          let r4 ← accept.accept_curve_bands input.curve_bands
+          let r4 ← accept.accept_oracle_bands input.oracle_bands
           let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
           match cf4 with
           | core.ops.control_flow.ControlFlow.Continue _ =>
-            let r5 ← accept.accept_oracle_bands input.oracle_bands
-            let cf5 ← core.result.Result.Insts.CoreOpsTry.branch r5
-            match cf5 with
-            | core.ops.control_flow.ControlFlow.Continue _ =>
-              accept.curve_check
-                {
-                  curve_bands := input.curve_bands,
-                  oracle_bands := input.oracle_bands,
-                  vaults := input.vaults,
-                  published_price := input.published_price,
-                  live_price := input.live_price,
-                  phase := input.phase,
-                  inventory_mark := input.inventory_mark,
-                  divisors := input.divisors
-                }
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                Unit (core.convert.FromSame error.CoreError) residual
+            accept.curve_check
+              {
+                curve_bands := input.curve_bands,
+                oracle_bands := input.oracle_bands,
+                vaults := input.vaults,
+                published_price := input.published_price,
+                live_price := input.live_price,
+                phase := input.phase,
+                inventory_mark := input.inventory_mark,
+                divisors := input.divisors
+              }
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
               Unit (core.convert.FromSame error.CoreError) residual
@@ -2594,19 +2498,19 @@ def accept.accept_setup
       Unit (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::constants::LADDER_KEY_SCALE]
-    Source: 'crates/core/src/constants.rs', lines 48:0-48:42
+    Source: 'crates/core/src/constants.rs', lines 45:0-45:42
     Visibility: public -/
 @[global_simps, irreducible]
 def constants.LADDER_KEY_SCALE : Std.I64 := (-31072)#i64
 
 /-- [propamm_core::constants::LADDER_VALUE_DIVISOR]
-    Source: 'crates/core/src/constants.rs', lines 51:0-51:41
+    Source: 'crates/core/src/constants.rs', lines 48:0-48:41
     Visibility: public -/
 @[global_simps, irreducible]
 def constants.LADDER_VALUE_DIVISOR : Std.I64 := 10#i64
 
 /-- [propamm_core::constants::SCALE]
-    Source: 'crates/core/src/constants.rs', lines 57:0-57:40
+    Source: 'crates/core/src/constants.rs', lines 54:0-54:40
     Visibility: public -/
 @[global_simps, irreducible]
 def constants.SCALE : Std.I128 := 281474976711#i128
@@ -2625,7 +2529,7 @@ def finish.FINISH_COEFFICIENT : Std.I64 := 1000#i64
 @[global_simps, irreducible] def finish.FINISH_STEP_LIMIT : Std.U8 := 4#u8
 
 /-- [propamm_core::quote::QuotePoolFields]
-    Source: 'crates/core/src/quote.rs', lines 178:0-207:1
+    Source: 'crates/core/src/quote.rs', lines 149:0-178:1
     Visibility: public -/
 structure quote.QuotePoolFields where
   phase : quote.PoolPhase
@@ -2643,7 +2547,7 @@ structure quote.QuotePoolFields where
   direction_scale_1 : Std.I64
 
 /-- [propamm_core::quote::Direction]
-    Source: 'crates/core/src/quote.rs', lines 61:0-66:1
+    Source: 'crates/core/src/quote.rs', lines 35:0-40:1
     Visibility: public -/
 @[discriminant u8]
 inductive quote.Direction where
@@ -2657,8 +2561,7 @@ def finish.select_price
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
   := do
   match pool.phase with
-  | quote.PoolPhase.GateKeySet =>
-    ok (core.result.Result.Ok pool.published_price)
+  | quote.PoolPhase.Created => ok (core.result.Result.Ok pool.published_price)
   | quote.PoolPhase.DirectionScalesSet =>
     ok (core.result.Result.Ok pool.published_price)
   | quote.PoolPhase.LiveQuotes => ok (core.result.Result.Ok pool.live_price)
@@ -2969,7 +2872,7 @@ def math.oracle.oracle_band_value
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::curve::checked_sub_i128]:
-    Source: 'crates/core/src/math/curve.rs', lines 165:0-170:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 172:0-177:1 -/
 def math.curve.checked_sub_i128
   (lhs : Std.I128) (rhs : Std.I128) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -2980,7 +2883,7 @@ def math.curve.checked_sub_i128
   | some diff => ok (core.result.Result.Ok diff)
 
 /-- [propamm_core::math::curve::round_positive_addend]:
-    Source: 'crates/core/src/math/curve.rs', lines 136:0-150:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 143:0-157:1 -/
 def math.curve.round_positive_addend
   (product : math.i256.I256) (truncated : Std.I128) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3012,7 +2915,7 @@ def math.curve.round_positive_addend
        ok (core.result.Result.Ok f)
 
 /-- [propamm_core::math::curve::coefficient_product]:
-    Source: 'crates/core/src/math/curve.rs', lines 130:0-134:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 137:0-141:1 -/
 def math.curve.coefficient_product
   (shaped : math.fp48.Fp48) (coefficient : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3035,19 +2938,93 @@ def math.curve.coefficient_product
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
-/-- [propamm_core::math::fp48::trunc_div_wide]:
-    Source: 'crates/core/src/math/fp48.rs', lines 90:0-92:1
+/-- [propamm_core::math::i256::limbs_add_one]:
+    Source: 'crates/core/src/math/i256.rs', lines 373:0-375:1 -/
+def math.i256.limbs_add_one
+  (limbs : Array Std.U64 4#usize) :
+  Result ((Array Std.U64 4#usize) × Bool)
+  := do
+  math.i256.limbs_add limbs math.i256.I256.ONE.limbs
+
+/-- [propamm_core::math::i256::ceil_div_nonnegative_magnitude]:
+    Source: 'crates/core/src/math/i256.rs', lines 237:0-259:1 -/
+def math.i256.ceil_div_nonnegative_magnitude
+  (dividend_mag : Array Std.U64 4#usize) (divisor : math.i256.I256) :
+  Result (core.result.Result ((Array Std.U64 4#usize) × Bool) error.CoreError)
+  := do
+  let a ← math.i256.unsigned_abs_limbs divisor
+  let r ← math.i256.limbs_udiv dividend_mag a
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let (quot_mag, rem) := val
+    let b ← math.i256.limbs_are_zero rem
+    if b
+    then
+      let b1 ← math.i256.I256.is_negative divisor
+      if b1
+      then
+        let b2 ← math.i256.limbs_are_zero quot_mag
+        ok (core.result.Result.Ok (quot_mag, ¬ b2))
+      else ok (core.result.Result.Ok (quot_mag, false))
+    else
+      let b1 ← math.i256.I256.is_negative divisor
+      if b1
+      then
+        let b2 ← math.i256.limbs_are_zero quot_mag
+        ok (core.result.Result.Ok (quot_mag, ¬ b2))
+      else
+        let (bumped, carry) ← math.i256.limbs_add_one quot_mag
+        if carry
+        then ok (core.result.Result.Err error.CoreError.Overflow)
+        else ok (core.result.Result.Ok (bumped, false))
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      ((Array Std.U64 4#usize) × Bool) (core.convert.FromSame error.CoreError)
+      residual
+
+/-- [propamm_core::math::i256::{propamm_core::math::i256::I256}::ceil_div]:
+    Source: 'crates/core/src/math/i256.rs', lines 218:4-234:5
     Visibility: public -/
-def math.fp48.trunc_div_wide
+def math.i256.I256.ceil_div
+  (self : math.i256.I256) (divisor : math.i256.I256) :
+  Result (core.result.Result math.i256.I256 error.CoreError)
+  := do
+  let b ← math.i256.I256.is_zero divisor
+  if b
+  then ok (core.result.Result.Err error.CoreError.DivisionByZero)
+  else
+    let a ← math.i256.unsigned_abs_limbs self
+    let r ← math.i256.ceil_div_nonnegative_magnitude a divisor
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let (quot_mag, quot_neg) := val
+      let b1 ← math.i256.I256.is_negative self
+      if b1
+      then
+        let b2 ← math.i256.limbs_are_zero quot_mag
+        if b2
+        then ok (core.result.Result.Ok math.i256.I256.ZERO)
+        else math.i256.signed_from_magnitude quot_mag false (¬ quot_neg)
+      else math.i256.signed_from_magnitude quot_mag false quot_neg
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        math.i256.I256 (core.convert.FromSame error.CoreError) residual
+
+/-- [propamm_core::math::fp48::ceil_div_wide]:
+    Source: 'crates/core/src/math/fp48.rs', lines 104:0-106:1
+    Visibility: public -/
+def math.fp48.ceil_div_wide
   (dividend : math.i256.I256) (divisor : math.i256.I256) :
   Result (core.result.Result math.i256.I256 error.CoreError)
   := do
-  math.i256.I256.trunc_div dividend divisor
+  math.i256.I256.ceil_div dividend divisor
 
-/-- [propamm_core::math::curve::shifted_div]:
-    Source: 'crates/core/src/math/curve.rs', lines 124:0-128:1 -/
-def math.curve.shifted_div
-  (diff : Std.I128) (v_step : Std.I128) :
+/-- [propamm_core::math::curve::slope_quotient]:
+    Source: 'crates/core/src/math/curve.rs', lines 131:0-135:1 -/
+def math.curve.slope_quotient
+  (diff : Std.I128) (q_step : Std.I128) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
   := do
   let i ← math.i256.I256.from_i128 diff
@@ -3055,8 +3032,8 @@ def math.curve.shifted_div
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let i1 ← math.i256.I256.from_i128 v_step
-    let r1 ← math.fp48.trunc_div_wide val i1
+    let i1 ← math.i256.I256.from_i128 q_step
+    let r1 ← math.fp48.ceil_div_wide val i1
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
@@ -3190,7 +3167,7 @@ def math.mode.mode_scale
   | _ => ok (core.result.Result.Err error.CoreError.InvalidMode)
 
 /-- [propamm_core::math::curve::add_fp48]:
-    Source: 'crates/core/src/math/curve.rs', lines 158:0-163:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 165:0-170:1 -/
 def math.curve.add_fp48
   (lhs : math.fp48.Fp48) (rhs : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3204,7 +3181,7 @@ def math.curve.add_fp48
                 ok (core.result.Result.Ok f)
 
 /-- [propamm_core::math::curve::mul_fp48]:
-    Source: 'crates/core/src/math/curve.rs', lines 152:0-156:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 159:0-163:1 -/
 def math.curve.mul_fp48
   (lhs : math.fp48.Fp48) (rhs : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3229,7 +3206,7 @@ def math.curve.mul_fp48
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::curve::threshold_chain]:
-    Source: 'crates/core/src/math/curve.rs', lines 116:0-122:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 123:0-129:1 -/
 def math.curve.threshold_chain
   (raw : math.fp48.Fp48) (threshold : math.fp48.Fp48) (mode : Std.U8) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3268,7 +3245,7 @@ def math.curve.threshold_chain
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::curve::shaped_quotient]:
-    Source: 'crates/core/src/math/curve.rs', lines 107:0-114:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 114:0-121:1 -/
 def math.curve.shaped_quotient
   (raw : math.fp48.Fp48) (mode : Std.U8) (threshold : Option math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -3282,50 +3259,59 @@ def math.curve.shaped_quotient
     then math.curve.threshold_chain raw threshold_q mode
     else math.mode.apply_mode raw mode
 
+/-- [propamm_core::math::fp48::trunc_div_wide]:
+    Source: 'crates/core/src/math/fp48.rs', lines 90:0-92:1
+    Visibility: public -/
+def math.fp48.trunc_div_wide
+  (dividend : math.i256.I256) (divisor : math.i256.I256) :
+  Result (core.result.Result math.i256.I256 error.CoreError)
+  := do
+  math.i256.I256.trunc_div dividend divisor
+
 /-- [propamm_core::math::curve::FP48_PRESHIFT]
-    Source: 'crates/core/src/math/curve.rs', lines 22:0-22:46 -/
+    Source: 'crates/core/src/math/curve.rs', lines 24:0-24:46 -/
 @[global_simps, irreducible]
 def math.curve.FP48_PRESHIFT : Result Std.U32 :=
   math.fp48.FP48_FRAC_BITS * 2#u32
 
-/-- [propamm_core::math::curve::shifted_quotient]:
-    Source: 'crates/core/src/math/curve.rs', lines 83:0-87:1 -/
-def math.curve.shifted_quotient
-  (amount : Std.U64) (ratio : Std.I128) :
-  Result (core.result.Result math.fp48.Fp48 error.CoreError)
+/-- [propamm_core::math::curve::shifted_dividend]:
+    Source: 'crates/core/src/math/curve.rs', lines 82:0-84:1 -/
+def math.curve.shifted_dividend
+  (amount : Std.U64) :
+  Result (core.result.Result math.i256.I256 error.CoreError)
   := do
   let i ← math.i256.I256.from_u64 amount
   let i1 ← math.curve.FP48_PRESHIFT
-  let r ← math.i256.I256.checked_shl i i1
+  math.i256.I256.checked_shl i i1
+
+/-- [propamm_core::math::curve::truncating_quotient]:
+    Source: 'crates/core/src/math/curve.rs', lines 86:0-89:1 -/
+def math.curve.truncating_quotient
+  (amount : Std.U64) (divisor : Std.I128) :
+  Result (core.result.Result Std.I128 error.CoreError)
+  := do
+  let r ← math.curve.shifted_dividend amount
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let i2 ← math.i256.I256.from_i128 ratio
-    let r1 ← math.fp48.trunc_div_wide val i2
+    let i ← math.i256.I256.from_i128 divisor
+    let r1 ← math.fp48.trunc_div_wide val i
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
-      let r2 ← math.i256.I256.to_i128 val1
-      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-      match cf2 with
-      | core.ops.control_flow.ControlFlow.Continue val2 =>
-        let f ← math.fp48.Fp48.new val2
-        ok (core.result.Result.Ok f)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
+      math.i256.I256.to_i128 val1
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
+        Std.I128 (core.convert.FromSame error.CoreError) residual
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
+      Std.I128 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::curve::threshold_quotient]:
-    Source: 'crates/core/src/math/curve.rs', lines 89:0-105:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 96:0-112:1 -/
 def math.curve.threshold_quotient
   (abs_before : Std.U64) (abs_after : Std.U64) (mark : Std.U64)
-  (ratio : Std.I128) :
+  (divisor : Std.I128) :
   Result (core.result.Result (Option math.fp48.Fp48) error.CoreError)
   := do
   if mark = 0#u64
@@ -3337,45 +3323,105 @@ def math.curve.threshold_quotient
       if abs_after <= mark
       then ok (core.result.Result.Ok none)
       else
-        let r ← math.curve.shifted_quotient mark ratio
-        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-        match cf with
-        | core.ops.control_flow.ControlFlow.Continue val =>
-          let i ← math.fp48.Fp48.raw val
-          if i > 0#i128
-          then ok (core.result.Result.Ok (some val))
+        let r ← math.curve.truncating_quotient mark divisor
+        match r with
+        | core.result.Result.Ok raw =>
+          if raw > 0#i128
+          then
+            let f ← math.fp48.Fp48.new raw
+            ok (core.result.Result.Ok (some f))
           else ok (core.result.Result.Ok none)
-        | core.ops.control_flow.ControlFlow.Break residual =>
-          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-            (Option math.fp48.Fp48) (core.convert.FromSame error.CoreError)
-            residual
+        | core.result.Result.Err ce =>
+          match ce with
+          | error.CoreError.PoolAccountLength =>
+            ok (core.result.Result.Err error.CoreError.PoolAccountLength)
+          | error.CoreError.PoolFieldOutOfRange =>
+            ok (core.result.Result.Err error.CoreError.PoolFieldOutOfRange)
+          | error.CoreError.InvalidPoolPhase =>
+            ok (core.result.Result.Err error.CoreError.InvalidPoolPhase)
+          | error.CoreError.Overflow =>
+            ok (core.result.Result.Err error.CoreError.Overflow)
+          | error.CoreError.DivisionByZero =>
+            ok (core.result.Result.Err error.CoreError.DivisionByZero)
+          | error.CoreError.OutOfRange => ok (core.result.Result.Ok none)
+          | error.CoreError.NegativeSquareRoot =>
+            ok (core.result.Result.Err error.CoreError.NegativeSquareRoot)
+          | error.CoreError.InvalidMode =>
+            ok (core.result.Result.Err error.CoreError.InvalidMode)
+          | error.CoreError.InvalidLadder =>
+            ok (core.result.Result.Err error.CoreError.InvalidLadder)
+          | error.CoreError.InvalidCurveBands =>
+            ok (core.result.Result.Err error.CoreError.InvalidCurveBands)
+          | error.CoreError.InvalidOracleBands =>
+            ok (core.result.Result.Err error.CoreError.InvalidOracleBands)
+          | error.CoreError.OracleSanity =>
+            ok (core.result.Result.Err error.CoreError.OracleSanity)
+          | error.CoreError.CurveCheckFailed =>
+            ok (core.result.Result.Err error.CoreError.CurveCheckFailed)
+          | error.CoreError.BoundFitFailed =>
+            ok (core.result.Result.Err error.CoreError.BoundFitFailed)
+          | error.CoreError.NegativeInventoryMark =>
+            ok (core.result.Result.Err error.CoreError.NegativeInventoryMark)
+          | error.CoreError.NonPositiveDivisor =>
+            ok (core.result.Result.Err error.CoreError.NonPositiveDivisor)
+          | error.CoreError.NonPositivePrice =>
+            ok (core.result.Result.Err error.CoreError.NonPositivePrice)
+          | error.CoreError.ZeroCurveStep =>
+            ok (core.result.Result.Err error.CoreError.ZeroCurveStep)
+          | error.CoreError.NegativeRemainder =>
+            ok (core.result.Result.Err error.CoreError.NegativeRemainder)
+          | error.CoreError.AmountExceedsSignedMax =>
+            ok (core.result.Result.Err error.CoreError.AmountExceedsSignedMax)
+          | error.CoreError.NegativeTradeStep =>
+            ok (core.result.Result.Err error.CoreError.NegativeTradeStep)
+          | error.CoreError.MissingCurveBand =>
+            ok (core.result.Result.Err error.CoreError.MissingCurveBand)
+          | error.CoreError.MissingOracleBand =>
+            ok (core.result.Result.Err error.CoreError.MissingOracleBand)
+          | error.CoreError.NegativeTotal =>
+            ok (core.result.Result.Err error.CoreError.NegativeTotal)
+          | error.CoreError.NegativeSidePair =>
+            ok (core.result.Result.Err error.CoreError.NegativeSidePair)
+          | error.CoreError.SidePairOutOfRange =>
+            ok (core.result.Result.Err error.CoreError.SidePairOutOfRange)
+          | error.CoreError.NonPositiveDenominator =>
+            ok (core.result.Result.Err error.CoreError.NonPositiveDenominator)
+          | error.CoreError.NegativeOutput =>
+            ok (core.result.Result.Err error.CoreError.NegativeOutput)
+          | error.CoreError.RulesResultAbovePriced =>
+            ok (core.result.Result.Err error.CoreError.RulesResultAbovePriced)
+          | error.CoreError.ReverseBandMiss =>
+            ok (core.result.Result.Err error.CoreError.ReverseBandMiss)
+          | error.CoreError.ReverseFactorNonPositive =>
+            ok (core.result.Result.Err
+              error.CoreError.ReverseFactorNonPositive)
+          | error.CoreError.ReverseDenominatorNonPositive =>
+            ok (core.result.Result.Err
+              error.CoreError.ReverseDenominatorNonPositive)
+          | error.CoreError.CandidateAbovePayingVault =>
+            ok (core.result.Result.Err
+              error.CoreError.CandidateAbovePayingVault)
+          | error.CoreError.VaultSumOverflow =>
+            ok (core.result.Result.Err error.CoreError.VaultSumOverflow)
+          | error.CoreError.FinishSearchExhausted =>
+            ok (core.result.Result.Err error.CoreError.FinishSearchExhausted)
 
-/-- [propamm_core::math::curve::curve_ratio]:
-    Source: 'crates/core/src/math/curve.rs', lines 73:0-81:1 -/
-def math.curve.curve_ratio
-  (abs_before : Std.U64) (divisor : Std.I128) :
+/-- [propamm_core::math::curve::ceiling_quotient]:
+    Source: 'crates/core/src/math/curve.rs', lines 91:0-94:1 -/
+def math.curve.ceiling_quotient
+  (amount : Std.U64) (divisor : Std.I128) :
   Result (core.result.Result Std.I128 error.CoreError)
   := do
-  let i ← math.i256.I256.from_u64 abs_before
-  let r ← math.i256.I256.checked_shl i math.fp48.FP48_FRAC_BITS
+  let r ← math.curve.shifted_dividend amount
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let i1 ← math.i256.I256.from_i128 divisor
-    let r1 ← math.fp48.trunc_div_wide val i1
+    let i ← math.i256.I256.from_i128 divisor
+    let r1 ← math.fp48.ceil_div_wide val i
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
-      let r2 ← math.i256.I256.to_i128 val1
-      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-      match cf2 with
-      | core.ops.control_flow.ControlFlow.Continue val2 =>
-        if val2 = 0#i128
-        then ok (core.result.Result.Err error.CoreError.ZeroRatio)
-        else ok (core.result.Result.Ok val2)
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.I128 (core.convert.FromSame error.CoreError) residual
+      math.i256.I256.to_i128 val1
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         Std.I128 (core.convert.FromSame error.CoreError) residual
@@ -3384,7 +3430,7 @@ def math.curve.curve_ratio
       Std.I128 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::curve::positive_divisor]:
-    Source: 'crates/core/src/math/curve.rs', lines 62:0-71:1 -/
+    Source: 'crates/core/src/math/curve.rs', lines 71:0-80:1 -/
 def math.curve.positive_divisor
   (divisors : quote.DivisorPair) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -3403,7 +3449,7 @@ def math.curve.positive_divisor
       | some product => ok (core.result.Result.Ok product)
 
 /-- [propamm_core::math::curve::curve_band_value]:
-    Source: 'crates/core/src/math/curve.rs', lines 34:0-60:1
+    Source: 'crates/core/src/math/curve.rs', lines 47:0-69:1
     Visibility: public -/
 def math.curve.curve_band_value
   (abs_before : Std.U64) (abs_after : Std.U64) (trade_step : Std.U64)
@@ -3414,58 +3460,55 @@ def math.curve.curve_band_value
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let r1 ← math.curve.curve_ratio abs_before val
+    let r1 ← math.curve.truncating_quotient abs_before val
     let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
     match cf1 with
     | core.ops.control_flow.ControlFlow.Continue val1 =>
-      let r2 ← math.curve.shifted_quotient abs_after val1
+      let r2 ← math.curve.ceiling_quotient abs_after val
       let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
       match cf2 with
       | core.ops.control_flow.ControlFlow.Continue val2 =>
-        let r3 ← math.curve.shifted_quotient trade_step val1
+        let r3 ← math.curve.ceiling_quotient trade_step val
         let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
         match cf3 with
         | core.ops.control_flow.ControlFlow.Continue val3 =>
-          let i ← math.fp48.Fp48.raw val3
-          if i = 0#i128
+          if val3 = 0#i128
           then ok (core.result.Result.Err error.CoreError.ZeroCurveStep)
           else
             let r4 ←
-              math.curve.threshold_quotient abs_before abs_after mark val1
+              math.curve.threshold_quotient abs_before abs_after mark val
             let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
             match cf4 with
             | core.ops.control_flow.ControlFlow.Continue val4 =>
-              let r5 ← math.curve.shaped_quotient val2 band.mode val4
+              let f ← math.fp48.Fp48.new val1
+              let r5 ← math.curve.shaped_quotient f band.mode val4
               let cf5 ← core.result.Result.Insts.CoreOpsTry.branch r5
               match cf5 with
               | core.ops.control_flow.ControlFlow.Continue val5 =>
-                let r6 ← math.curve.shaped_quotient val3 band.mode val4
+                let f1 ← math.fp48.Fp48.new val2
+                let r6 ← math.curve.shaped_quotient f1 band.mode val4
                 let cf6 ← core.result.Result.Insts.CoreOpsTry.branch r6
                 match cf6 with
                 | core.ops.control_flow.ControlFlow.Continue val6 =>
-                  let i1 ← math.fp48.Fp48.raw val6
-                  if i1 = 0#i128
-                  then
-                    ok (core.result.Result.Err error.CoreError.ZeroShapedStep)
-                  else
-                    let i2 ← math.fp48.Fp48.raw val5
-                    let r7 ← math.curve.checked_sub_i128 i2 i1
-                    let cf7 ← core.result.Result.Insts.CoreOpsTry.branch r7
-                    match cf7 with
-                    | core.ops.control_flow.ControlFlow.Continue val7 =>
-                      let r8 ← math.curve.shifted_div val7 i1
-                      let cf8 ← core.result.Result.Insts.CoreOpsTry.branch r8
-                      match cf8 with
-                      | core.ops.control_flow.ControlFlow.Continue val8 =>
-                        math.curve.coefficient_product val8 band.coefficient
-                      | core.ops.control_flow.ControlFlow.Break residual =>
-                        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-                          math.fp48.Fp48 (core.convert.FromSame
-                          error.CoreError) residual
+                  let i ← math.fp48.Fp48.raw val6
+                  let i1 ← math.fp48.Fp48.raw val5
+                  let r7 ← math.curve.checked_sub_i128 i i1
+                  let cf7 ← core.result.Result.Insts.CoreOpsTry.branch r7
+                  match cf7 with
+                  | core.ops.control_flow.ControlFlow.Continue val7 =>
+                    let r8 ← math.curve.slope_quotient val7 val3
+                    let cf8 ← core.result.Result.Insts.CoreOpsTry.branch r8
+                    match cf8 with
+                    | core.ops.control_flow.ControlFlow.Continue val8 =>
+                      math.curve.coefficient_product val8 band.coefficient
                     | core.ops.control_flow.ControlFlow.Break residual =>
                       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                         math.fp48.Fp48 (core.convert.FromSame error.CoreError)
                         residual
+                  | core.ops.control_flow.ControlFlow.Break residual =>
+                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                      math.fp48.Fp48 (core.convert.FromSame error.CoreError)
+                      residual
                 | core.ops.control_flow.ControlFlow.Break residual =>
                   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
                     math.fp48.Fp48 (core.convert.FromSame error.CoreError)
@@ -3787,80 +3830,6 @@ def finish.reverse_direction
   match direction with
   | quote.Direction.Zero => ok quote.Direction.One
   | quote.Direction.One => ok quote.Direction.Zero
-
-/-- [propamm_core::math::i256::limbs_add_one]:
-    Source: 'crates/core/src/math/i256.rs', lines 373:0-375:1 -/
-def math.i256.limbs_add_one
-  (limbs : Array Std.U64 4#usize) :
-  Result ((Array Std.U64 4#usize) × Bool)
-  := do
-  math.i256.limbs_add limbs math.i256.I256.ONE.limbs
-
-/-- [propamm_core::math::i256::ceil_div_nonnegative_magnitude]:
-    Source: 'crates/core/src/math/i256.rs', lines 237:0-259:1 -/
-def math.i256.ceil_div_nonnegative_magnitude
-  (dividend_mag : Array Std.U64 4#usize) (divisor : math.i256.I256) :
-  Result (core.result.Result ((Array Std.U64 4#usize) × Bool) error.CoreError)
-  := do
-  let a ← math.i256.unsigned_abs_limbs divisor
-  let r ← math.i256.limbs_udiv dividend_mag a
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let (quot_mag, rem) := val
-    let b ← math.i256.limbs_are_zero rem
-    if b
-    then
-      let b1 ← math.i256.I256.is_negative divisor
-      if b1
-      then
-        let b2 ← math.i256.limbs_are_zero quot_mag
-        ok (core.result.Result.Ok (quot_mag, ¬ b2))
-      else ok (core.result.Result.Ok (quot_mag, false))
-    else
-      let b1 ← math.i256.I256.is_negative divisor
-      if b1
-      then
-        let b2 ← math.i256.limbs_are_zero quot_mag
-        ok (core.result.Result.Ok (quot_mag, ¬ b2))
-      else
-        let (bumped, carry) ← math.i256.limbs_add_one quot_mag
-        if carry
-        then ok (core.result.Result.Err error.CoreError.Overflow)
-        else ok (core.result.Result.Ok (bumped, false))
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      ((Array Std.U64 4#usize) × Bool) (core.convert.FromSame error.CoreError)
-      residual
-
-/-- [propamm_core::math::i256::{propamm_core::math::i256::I256}::ceil_div]:
-    Source: 'crates/core/src/math/i256.rs', lines 218:4-234:5
-    Visibility: public -/
-def math.i256.I256.ceil_div
-  (self : math.i256.I256) (divisor : math.i256.I256) :
-  Result (core.result.Result math.i256.I256 error.CoreError)
-  := do
-  let b ← math.i256.I256.is_zero divisor
-  if b
-  then ok (core.result.Result.Err error.CoreError.DivisionByZero)
-  else
-    let a ← math.i256.unsigned_abs_limbs self
-    let r ← math.i256.ceil_div_nonnegative_magnitude a divisor
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let (quot_mag, quot_neg) := val
-      let b1 ← math.i256.I256.is_negative self
-      if b1
-      then
-        let b2 ← math.i256.limbs_are_zero quot_mag
-        if b2
-        then ok (core.result.Result.Ok math.i256.I256.ZERO)
-        else math.i256.signed_from_magnitude quot_mag false (¬ quot_neg)
-      else math.i256.signed_from_magnitude quot_mag false quot_neg
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        math.i256.I256 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::math::fp48::ceil_div]:
     Source: 'crates/core/src/math/fp48.rs', lines 97:0-101:1
@@ -4470,15 +4439,6 @@ def finish.finish_search
 @[global_simps, irreducible]
 def math.fp48.Fp48.ZERO : Result math.fp48.Fp48 := math.fp48.Fp48.new 0#i128
 
-/-- [propamm_core::math::fp48::ceil_div_wide]:
-    Source: 'crates/core/src/math/fp48.rs', lines 104:0-106:1
-    Visibility: public -/
-def math.fp48.ceil_div_wide
-  (dividend : math.i256.I256) (divisor : math.i256.I256) :
-  Result (core.result.Result math.i256.I256 error.CoreError)
-  := do
-  math.i256.I256.ceil_div dividend divisor
-
 /-- [propamm_core::math::ladder::i128_to_i64]:
     Source: 'crates/core/src/math/ladder.rs', lines 239:0-245:1 -/
 def math.ladder.i128_to_i64
@@ -5063,27 +5023,21 @@ def pipeline.BASE_ADDEND_MASK : Std.U64 := 65535#u64
 def pipeline.QUOTE_DIVISOR_LOW_MASK : Std.U64 := 4294967295#u64
 
 /-- [propamm_core::quote::QuoteOutput]
-    Source: 'crates/core/src/quote.rs', lines 270:0-273:1
+    Source: 'crates/core/src/quote.rs', lines 239:0-242:1
     Visibility: public -/
 structure quote.QuoteOutput where
   amount_out : Std.U64
 
 /-- [propamm_core::quote::OptionalRulesResult]
-    Source: 'crates/core/src/quote.rs', lines 213:0-218:1
+    Source: 'crates/core/src/quote.rs', lines 184:0-189:1
     Visibility: public -/
 @[discriminant isize]
 inductive quote.OptionalRulesResult where
 | Absent : quote.OptionalRulesResult
 | Present : Std.U64 → quote.OptionalRulesResult
 
-/-- [propamm_core::quote::PoolGateQuoteValue]
-    Source: 'crates/core/src/quote.rs', lines 48:0-51:1
-    Visibility: public -/
-structure quote.PoolGateQuoteValue where
-  value : Std.U64
-
 /-- [propamm_core::quote::QuoteInput]
-    Source: 'crates/core/src/quote.rs', lines 228:0-260:1
+    Source: 'crates/core/src/quote.rs', lines 199:0-229:1
     Visibility: public -/
 structure quote.QuoteInput where
   amount_in : Std.U64
@@ -5099,7 +5053,6 @@ structure quote.QuoteInput where
   quote_age : Std.U64
   trailing_scale : Std.I64
   liquidity_scale : Std.U64
-  pool_gate_quote_value : quote.PoolGateQuoteValue
   rules_result : quote.OptionalRulesResult
 
 /-- [propamm_core::pipeline::MarkAdjustedVault]
@@ -5110,7 +5063,7 @@ structure pipeline.MarkAdjustedVault where
   curve_key : Std.I64
 
 /-- [propamm_core::pipeline::apply_rules_result]:
-    Source: 'crates/core/src/pipeline.rs', lines 447:0-458:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 443:0-454:1 -/
 def pipeline.apply_rules_result
   (priced : Std.U64) (rules : quote.OptionalRulesResult) :
   Result (core.result.Result Std.U64 error.CoreError)
@@ -5123,7 +5076,7 @@ def pipeline.apply_rules_result
     else ok (core.result.Result.Ok amount)
 
 /-- [propamm_core::pipeline::trunc_div_wide_to_i128]:
-    Source: 'crates/core/src/pipeline.rs', lines 480:0-482:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 476:0-478:1 -/
 def pipeline.trunc_div_wide_to_i128
   (dividend : math.i256.I256) (divisor : Std.I128) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -5139,7 +5092,7 @@ def pipeline.trunc_div_wide_to_i128
       Std.I128 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::mul_fp48]:
-    Source: 'crates/core/src/pipeline.rs', lines 466:0-470:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 462:0-466:1 -/
 def pipeline.mul_fp48
   (lhs : math.fp48.Fp48) (rhs : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5164,7 +5117,7 @@ def pipeline.mul_fp48
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::priced_output]:
-    Source: 'crates/core/src/pipeline.rs', lines 417:0-445:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 413:0-441:1 -/
 def pipeline.priced_output
   (input : quote.QuoteInput) (price : math.fp48.Fp48) (factor : math.fp48.Fp48)
   (narrowed : Std.I64) :
@@ -5235,7 +5188,7 @@ def pipeline.priced_output
         Std.U64 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::checked_add_i128]:
-    Source: 'crates/core/src/pipeline.rs', lines 536:0-541:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 532:0-537:1 -/
 def pipeline.checked_add_i128
   (lhs : Std.I128) (rhs : Std.I128) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -5246,7 +5199,7 @@ def pipeline.checked_add_i128
   | some sum => ok (core.result.Result.Ok sum)
 
 /-- [propamm_core::pipeline::quote_factor]:
-    Source: 'crates/core/src/pipeline.rs', lines 411:0-415:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 407:0-411:1 -/
 def pipeline.quote_factor
   (total : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5304,7 +5257,7 @@ def pipeline.payout_from_total
       Std.U64 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::add_fp48]:
-    Source: 'crates/core/src/pipeline.rs', lines 472:0-474:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 468:0-470:1 -/
 def pipeline.add_fp48
   (lhs : math.fp48.Fp48) (rhs : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5322,7 +5275,7 @@ def pipeline.add_fp48
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::quote_age_bump]:
-    Source: 'crates/core/src/pipeline.rs', lines 394:0-409:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 390:0-405:1 -/
 def pipeline.quote_age_bump
   (quote_divisor : Std.U64) (quote_age : Std.U64) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5383,7 +5336,7 @@ def pipeline.quote_age_bump
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::checked_sub_i128]:
-    Source: 'crates/core/src/pipeline.rs', lines 543:0-548:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 539:0-544:1 -/
 def pipeline.checked_sub_i128
   (lhs : Std.I128) (rhs : Std.I128) :
   Result (core.result.Result Std.I128 error.CoreError)
@@ -5394,7 +5347,7 @@ def pipeline.checked_sub_i128
   | some diff => ok (core.result.Result.Ok diff)
 
 /-- [propamm_core::pipeline::apply_pair]:
-    Source: 'crates/core/src/pipeline.rs', lines 379:0-392:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 375:0-388:1 -/
 def pipeline.apply_pair
   (total : math.fp48.Fp48) (side_pair : math.fp48.Fp48) (pair_flag : Bool) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5469,7 +5422,7 @@ def pipeline.apply_pair_and_age
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::apply_scale_coefficient]:
-    Source: 'crates/core/src/pipeline.rs', lines 339:0-349:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 335:0-345:1 -/
 def pipeline.apply_scale_coefficient
   (total : math.fp48.Fp48) (coefficient : Std.I64) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5507,7 +5460,7 @@ def pipeline.apply_scale_coefficient
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::fp48_u64]:
-    Source: 'crates/core/src/pipeline.rs', lines 476:0-478:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 472:0-474:1 -/
 def pipeline.fp48_u64
   (value : Std.U64) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5523,7 +5476,7 @@ def pipeline.fp48_u64
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::apply_liquidity_scale]:
-    Source: 'crates/core/src/pipeline.rs', lines 369:0-377:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 365:0-373:1 -/
 def pipeline.apply_liquidity_scale
   (total : math.fp48.Fp48) (liquidity_scale : Std.U64) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5567,23 +5520,23 @@ def pipeline.apply_liquidity_if_needed
   else ok (core.result.Result.Ok total)
 
 /-- [propamm_core::pipeline::phase_at_least_direction_scales]:
-    Source: 'crates/core/src/pipeline.rs', lines 362:0-367:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 358:0-363:1 -/
 def pipeline.phase_at_least_direction_scales
   (phase : quote.PoolPhase) : Result Bool := do
   match phase with
-  | quote.PoolPhase.GateKeySet => ok false
+  | quote.PoolPhase.Created => ok false
   | quote.PoolPhase.DirectionScalesSet => ok true
   | quote.PoolPhase.LiveQuotes => ok true
 
 /-- [propamm_core::pipeline::direction_scale]:
-    Source: 'crates/core/src/pipeline.rs', lines 355:0-360:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 351:0-356:1 -/
 def pipeline.direction_scale (input : quote.QuoteInput) : Result Std.I64 := do
   match input.direction with
   | quote.Direction.Zero => ok input.pool.direction_scale_0
   | quote.Direction.One => ok input.pool.direction_scale_1
 
 /-- [propamm_core::pipeline::scale_thousandths]:
-    Source: 'crates/core/src/pipeline.rs', lines 351:0-353:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 347:0-349:1 -/
 def pipeline.scale_thousandths
   (value : Std.I64) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -5600,11 +5553,9 @@ def pipeline.scale_thousandths
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::scan_hit]:
-    Source: 'crates/core/src/pipeline.rs', lines 331:0-337:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 331:0-333:1 -/
 def pipeline.scan_hit (input : quote.QuoteInput) : Result Bool := do
-  if input.pool_gate_quote_value.value = 0#u64
-  then ok input.program_header_scan_hit
-  else ok true
+  ok input.program_header_scan_hit
 
 /-- [propamm_core::pipeline::apply_direction_scale]:
     Source: 'crates/core/src/pipeline.rs', lines 179:0-186:1 -/
@@ -5690,7 +5641,7 @@ def pipeline.apply_coefficient_and_scales
       math.fp48.Fp48 (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::i64_to_u64]:
-    Source: 'crates/core/src/pipeline.rs', lines 492:0-498:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 488:0-494:1 -/
 def pipeline.i64_to_u64
   (value : Std.I64) : Result (core.result.Result Std.U64 error.CoreError) := do
   if value < 0#i64
@@ -5956,7 +5907,7 @@ def pipeline.select_bands
       pipeline.SelectedBands (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::checked_add_i64]:
-    Source: 'crates/core/src/pipeline.rs', lines 515:0-520:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 511:0-516:1 -/
 def pipeline.checked_add_i64
   (lhs : Std.I64) (rhs : Std.I64) :
   Result (core.result.Result Std.I64 error.CoreError)
@@ -5967,7 +5918,7 @@ def pipeline.checked_add_i64
   | some sum => ok (core.result.Result.Ok sum)
 
 /-- [propamm_core::pipeline::u64_to_i64]:
-    Source: 'crates/core/src/pipeline.rs', lines 484:0-490:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 480:0-486:1 -/
 def pipeline.u64_to_i64
   (value : Std.U64) : Result (core.result.Result Std.I64 error.CoreError) := do
   let i ← lift (IScalar.hcast .U64 core.num.I64.MAX)
@@ -6012,7 +5963,7 @@ def pipeline.check_vault_a
         Unit (core.convert.FromSame error.CoreError) residual
 
 /-- [propamm_core::pipeline::checked_sub_i64]:
-    Source: 'crates/core/src/pipeline.rs', lines 522:0-527:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 518:0-523:1 -/
 def pipeline.checked_sub_i64
   (lhs : Std.I64) (rhs : Std.I64) :
   Result (core.result.Result Std.I64 error.CoreError)
@@ -6023,7 +5974,7 @@ def pipeline.checked_sub_i64
   | some diff => ok (core.result.Result.Ok diff)
 
 /-- [propamm_core::pipeline::abs_i64_to_u64]:
-    Source: 'crates/core/src/pipeline.rs', lines 508:0-513:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 504:0-509:1 -/
 def pipeline.abs_i64_to_u64
   (value : Std.I64) : Result (core.result.Result Std.U64 error.CoreError) := do
   let o ← core.num.I64.checked_abs value
@@ -6143,7 +6094,7 @@ def pipeline.mark_and_check_vaults
       residual
 
 /-- [propamm_core::pipeline::checked_neg_i64]:
-    Source: 'crates/core/src/pipeline.rs', lines 529:0-534:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 525:0-530:1 -/
 def pipeline.checked_neg_i64
   (value : Std.I64) : Result (core.result.Result Std.I64 error.CoreError) := do
   let o ← core.num.I64.checked_neg value
@@ -6152,7 +6103,7 @@ def pipeline.checked_neg_i64
   | some neg => ok (core.result.Result.Ok neg)
 
 /-- [propamm_core::pipeline::i128_to_i64]:
-    Source: 'crates/core/src/pipeline.rs', lines 500:0-506:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 496:0-502:1 -/
 def pipeline.i128_to_i64
   (value : Std.I128) :
   Result (core.result.Result Std.I64 error.CoreError)
@@ -6169,7 +6120,7 @@ def pipeline.i128_to_i64
       ok (core.result.Result.Ok i2)
 
 /-- [propamm_core::pipeline::mul_u64_fp48]:
-    Source: 'crates/core/src/pipeline.rs', lines 460:0-464:1 -/
+    Source: 'crates/core/src/pipeline.rs', lines 456:0-460:1 -/
 def pipeline.mul_u64_fp48
   (amount : Std.U64) (price : math.fp48.Fp48) :
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
@@ -6300,7 +6251,7 @@ def pipeline.select_price
   Result (core.result.Result math.fp48.Fp48 error.CoreError)
   := do
   match input.pool.phase with
-  | quote.PoolPhase.GateKeySet =>
+  | quote.PoolPhase.Created =>
     ok (core.result.Result.Ok input.pool.published_price)
   | quote.PoolPhase.DirectionScalesSet =>
     ok (core.result.Result.Ok input.pool.published_price)

@@ -59,7 +59,6 @@ def main() -> None:
         "finish_search",
         "accept_setup",
         "accept_ladder",
-        "accept_schedule",
         "curve_check",
         "bound_fit",
         "curve_band_probe",
