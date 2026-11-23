@@ -105,15 +105,21 @@ mod tests {
     #[test]
     fn oracle_value_mode0_matches_section10_vector() {
         let band = spec_mode0_band();
-        let value = oracle_band_value(1_000_000, &unit_divisors(), &band);
-        assert_eq!(value, Ok(Fp48::new(281_474_976_710_656_000)));
+        let divisors = DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        };
+        let value = oracle_band_value(1_000_000, &divisors, &band);
+        assert_eq!(value, Ok(Fp48::new(16_777_216)));
 
+        let reverse = oracle_band_value(999_237, &divisors, &band);
+        assert_eq!(reverse, Ok(Fp48::new(16_777_216)));
+
+        let unit = oracle_band_value(1_000_000, &unit_divisors(), &band);
+        assert_eq!(unit, Ok(Fp48::new(281_474_976_710_656_000)));
         let remainder = 1_000_000 * FP48_ONE;
         let shifted = isqrt(remainder).expect("isqrt million") << SQRT_ROOT_SHIFT;
         assert_eq!(shifted, 281_474_976_710_656_000);
-
-        let reverse = oracle_band_value(908_430, &unit_divisors(), &band);
-        assert_eq!(reverse, Ok(Fp48::new(268_278_287_728_377_856)));
     }
 
     #[test]

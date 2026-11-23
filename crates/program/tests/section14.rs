@@ -903,7 +903,9 @@ fn install_bands(pool: &mut Pool, quote: QuoteInstall) {
                 curve_band(-2_000_000, 2_000_000, 3, FP48_ONE)
             };
             let oracle = if matches!(quote, QuoteInstall::ReverseOracleMiss) {
-                oracle_band(1_900_000, 3_000_000, 0, FP48_ONE, 0)
+                // Forward narrowed size is 2_000_000. Reverse narrowed size is
+                // the priced output, 1_998_475.
+                oracle_band(1_999_000, 3_000_000, 0, FP48_ONE, 0)
             } else {
                 oracle_band(0, 3_000_000, 0, FP48_ONE, 0)
             };
@@ -913,8 +915,8 @@ fn install_bands(pool: &mut Pool, quote: QuoteInstall) {
         QuoteInstall::ReverseFactor => {
             fill_curve(pool, curve_band(-2_000_000, 2_000_000, 3, FP48_ONE));
             pool.oracle = [
-                pod::OracleBand(oracle_band(0, 1_900_000, 1, 0, -20_000 * FP48_ONE)),
-                pod::OracleBand(oracle_band(1_900_001, 2_500_000, 0, FP48_ONE, 0)),
+                pod::OracleBand(oracle_band(0, 1_998_475, 1, 0, -20_000 * FP48_ONE)),
+                pod::OracleBand(oracle_band(1_998_476, 2_500_000, 0, FP48_ONE, 0)),
                 pod::OracleBand(oracle_band(2_500_001, 3_000_000, 0, FP48_ONE, 0)),
             ];
         }
@@ -929,9 +931,20 @@ fn apply_case(pool: &mut Pool, case: &SwapCase) {
     pool.live_slot = case.live_slot;
     pool.quote_slot = case.quote_slot;
     pool.max_age = case.max_age;
-    pool.divisors = pod::DivisorPair(DivisorPair {
-        first: 1,
-        second: 1,
+    pool.divisors = pod::DivisorPair(match case.quote {
+        QuoteInstall::Section10
+        | QuoteInstall::ReverseCurveMiss
+        | QuoteInstall::ReverseOracleMiss
+        | QuoteInstall::ReverseFactor => DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        },
+        QuoteInstall::Flat | QuoteInstall::MissingCurve | QuoteInstall::MissingOracle => {
+            DivisorPair {
+                first: 1,
+                second: 1,
+            }
+        }
     });
     pool.scale_coefficient = 1_000;
     install_ladder(pool);

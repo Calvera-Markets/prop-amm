@@ -59,12 +59,8 @@ pub enum ReferenceError {
     NonPositiveDivisor,
     /// The selected price is zero or negative.
     NonPositivePrice,
-    /// The curve ratio `trunc_div(abs_before << 48, divisor)` is zero.
-    ZeroRatio,
-    /// The curve step quotient `q_step` is zero.
+    /// The curve trade-step quotient `Q` is zero.
     ZeroCurveStep,
-    /// The shaped curve step `v_step` is zero.
-    ZeroShapedStep,
     /// The oracle remainder after subtraction is negative.
     NegativeRemainder,
     /// A conversion or product does not fit the named destination.
@@ -386,38 +382,42 @@ pub struct CurveBandValueInput {
 /// Curve band value, including the inventory-mark threshold chain (spec §10).
 ///
 /// `abs_before` and `abs_after` are the absolute mark-adjusted vault B
-/// balances. The divisor is the product of both positive halves. A positive
-/// `mark` turns the threshold path on when both absolute balances sit
-/// strictly above the mark. Each raw quotient is compared with the threshold
-/// quotient before mode shaping.
+/// balances. The divisor is the product of both positive halves. `q_before`
+/// truncates by that divisor, and `q_after` and the trade-step quotient ceil
+/// by it. A positive `mark` turns the threshold path on when both absolute
+/// balances sit strictly above the mark. Each raw quotient is compared with
+/// the threshold quotient before mode shaping. A zero before-distance leaves
+/// `q_before` at 0 and the slope is the shaped after-quotient divided by the
+/// trade-step quotient.
 pub fn curve_band_value(input: CurveBandValueInput) -> Result<BigInt, ReferenceError> {
     let divisor = positive_divisor(input.divisor_first, input.divisor_second)?;
-    let ratio = trunc_div(&input.abs_before << FP48_BITS, divisor)?;
-    if ratio.is_zero() {
-        return Err(ReferenceError::ZeroRatio);
+    let preshift = FP48_BITS * 2;
+    let q_before = trunc_div(&input.abs_before << preshift, divisor.clone())?;
+    let q_after = ceil_div(&input.abs_after << preshift, divisor.clone())?;
+    let q_step = ceil_div(&input.trade_step << preshift, divisor.clone())?;
+    if !fits_i128(&q_before) || !fits_i128(&q_after) || !fits_i128(&q_step) {
+        return Err(ReferenceError::OutOfRange);
     }
-
-    let q_after = trunc_div(&input.abs_after << (FP48_BITS * 2), ratio.clone())?;
-    let q_step = trunc_div(&input.trade_step << (FP48_BITS * 2), ratio.clone())?;
     if q_step.is_zero() {
         return Err(ReferenceError::ZeroCurveStep);
     }
 
-    let threshold = reference_threshold(&input.abs_before, &input.abs_after, &input.mark, &ratio)?;
+    let threshold =
+        reference_threshold(&input.abs_before, &input.abs_after, &input.mark, &divisor)?;
+    let v_before = reference_shaped(&q_before, input.mode, threshold.as_ref())?;
     let v_after = reference_shaped(&q_after, input.mode, threshold.as_ref())?;
-    let v_step = reference_shaped(&q_step, input.mode, threshold.as_ref())?;
-    if v_step.is_zero() {
-        return Err(ReferenceError::ZeroShapedStep);
-    }
-
-    let diff = v_after - &v_step;
-    let shaped = trunc_div(diff << FP48_BITS, v_step)?;
-    let product = shaped * input.coefficient;
+    let diff = fitting_difference(&v_after, &v_before)?;
+    let shaped = ceil_div(&diff << FP48_BITS, q_step.clone())?;
+    require_i128(&shaped)?;
+    let product = &shaped * &input.coefficient;
     let truncated = trunc_shr48(product.clone());
+    require_i128(&truncated)?;
     if truncated > BigInt::from(0) {
         let restored = &truncated << FP48_BITS;
         if product != restored {
-            Ok(truncated + 1)
+            let rounded = &truncated + 1;
+            require_overflow(&rounded)?;
+            Ok(rounded)
         } else {
             Ok(truncated)
         }
@@ -426,17 +426,46 @@ pub fn curve_band_value(input: CurveBandValueInput) -> Result<BigInt, ReferenceE
     }
 }
 
+/// A shaped value that does not fit in `i128` is the same failure as the
+/// wide-to-`i128` conversion on the quote path.
+fn require_i128(value: &BigInt) -> Result<(), ReferenceError> {
+    if fits_i128(value) {
+        Ok(())
+    } else {
+        Err(ReferenceError::OutOfRange)
+    }
+}
+
+/// A sum or difference that does not fit is the checked-add failure.
+fn require_overflow(value: &BigInt) -> Result<(), ReferenceError> {
+    if fits_i128(value) {
+        Ok(())
+    } else {
+        Err(ReferenceError::Overflow)
+    }
+}
+
+fn fitting_difference(after: &BigInt, before: &BigInt) -> Result<BigInt, ReferenceError> {
+    let diff = after - before;
+    require_overflow(&diff)?;
+    Ok(diff)
+}
+
+fn fits_i128(value: &BigInt) -> bool {
+    value <= &BigInt::from(i128::MAX) && value >= &BigInt::from(i128::MIN)
+}
+
 fn reference_threshold(
     abs_before: &BigInt,
     abs_after: &BigInt,
     mark: &BigInt,
-    ratio: &BigInt,
+    divisor: &BigInt,
 ) -> Result<Option<BigInt>, ReferenceError> {
     if mark.is_zero() || abs_before <= mark || abs_after <= mark {
         Ok(None)
     } else {
-        let quotient = trunc_div(mark << (FP48_BITS * 2), ratio.clone())?;
-        if quotient > BigInt::from(0) {
+        let quotient = trunc_div(mark << (FP48_BITS * 2), divisor.clone())?;
+        if quotient.is_positive() && fits_i128(&quotient) {
             Ok(Some(quotient))
         } else {
             Ok(None)
@@ -453,10 +482,20 @@ fn reference_shaped(
         Some(threshold_q) if raw > threshold_q => {
             let mode_result = apply_mode(threshold_q.clone(), mode)?;
             let scale = mode_scale(threshold_q.clone(), mode)?;
-            let delta = raw - threshold_q;
-            Ok(mode_result + trunc_shr48(scale * delta))
+            require_i128(&mode_result)?;
+            require_i128(&scale)?;
+            let delta = fitting_difference(raw, threshold_q)?;
+            let extended = trunc_shr48(&scale * &delta);
+            require_i128(&extended)?;
+            let sum = &mode_result + &extended;
+            require_overflow(&sum)?;
+            Ok(sum)
         }
-        Some(_) | None => apply_mode(raw.clone(), mode),
+        Some(_) | None => {
+            let shaped = apply_mode(raw.clone(), mode)?;
+            require_i128(&shaped)?;
+            Ok(shaped)
+        }
     }
 }
 
@@ -981,14 +1020,14 @@ mod tests {
 
     #[test]
     fn reference_mode_shaping_matches_spec_vectors() {
-        let threshold = BigInt::from(70_368_744_177_664i128);
+        let threshold = BigInt::from(1_073_741_824_000_000i128);
         assert_eq!(
             apply_mode(threshold.clone(), 3).unwrap(),
-            BigInt::from(17_592_186_044_416i128)
+            BigInt::from(4_096_000_000_000_000i128)
         );
         assert_eq!(
             mode_scale(threshold, 3).unwrap(),
-            BigInt::from(140_737_488_355_328i128)
+            BigInt::from(2_147_483_648_000_000i128)
         );
 
         let million = fp48(1_000_000);
@@ -1094,9 +1133,8 @@ mod tests {
                 Err(ReferenceError::NonPositiveDivisor),
                 Err(propamm_core::CoreError::NonPositiveDivisor),
             )
-            | (Err(ReferenceError::ZeroRatio), Err(propamm_core::CoreError::ZeroRatio))
             | (Err(ReferenceError::ZeroCurveStep), Err(propamm_core::CoreError::ZeroCurveStep))
-            | (Err(ReferenceError::ZeroShapedStep), Err(propamm_core::CoreError::ZeroShapedStep))
+            | (Err(ReferenceError::OutOfRange), Err(propamm_core::CoreError::OutOfRange))
             | (Err(ReferenceError::DivisionByZero), Err(propamm_core::CoreError::DivisionByZero))
             | (
                 Err(ReferenceError::NegativeSquareRoot),
@@ -1188,41 +1226,42 @@ mod tests {
     #[test]
     fn reference_curve_value_matches_section10_intermediates() {
         let unit = fp48(1);
+        let half = BigInt::from(1i64 << 33);
         assert_eq!(
             curve_band_value(CurveBandValueInput {
                 abs_before: BigInt::from(4_000_000),
                 abs_after: BigInt::from(5_000_000),
                 trade_step: BigInt::from(1_000_000),
-                divisor_first: BigInt::from(1),
-                divisor_second: BigInt::from(1),
+                divisor_first: half.clone(),
+                divisor_second: half.clone(),
                 mark: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
             })
             .unwrap(),
-            BigInt::from(2_251_799_813_685_248i128)
+            BigInt::from(2_147_483_648_000_000i128)
         );
         assert_eq!(
             curve_band_value(CurveBandValueInput {
                 abs_before: BigInt::from(5_000_000),
-                abs_after: BigInt::from(4_091_570),
-                trade_step: BigInt::from(908_430),
-                divisor_first: BigInt::from(1),
-                divisor_second: BigInt::from(1),
+                abs_after: BigInt::from(4_000_763),
+                trade_step: BigInt::from(999_237),
+                divisor_first: half.clone(),
+                divisor_second: half.clone(),
                 mark: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
             })
             .unwrap(),
-            BigInt::from(2_168_553_808_925_827i128)
+            BigInt::from(-2_147_483_648_000_000i128)
         );
         assert_eq!(
             curve_band_value(CurveBandValueInput {
                 abs_before: BigInt::from(4_000_000),
                 abs_after: BigInt::from(5_000_000),
                 trade_step: BigInt::from(0),
-                divisor_first: BigInt::from(1),
-                divisor_second: BigInt::from(1),
+                divisor_first: half.clone(),
+                divisor_second: half.clone(),
                 mark: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
@@ -1245,27 +1284,33 @@ mod tests {
         assert_eq!(
             curve_band_value(CurveBandValueInput {
                 abs_before: BigInt::from(0),
-                abs_after: BigInt::from(5_000_000),
+                abs_after: BigInt::from(1_000_000),
                 trade_step: BigInt::from(1_000_000),
-                divisor_first: BigInt::from(1),
-                divisor_second: BigInt::from(1),
+                divisor_first: half.clone(),
+                divisor_second: half,
                 mark: BigInt::from(0),
-                mode: 3,
+                mode: 1,
                 coefficient: unit,
-            }),
-            Err(ReferenceError::ZeroRatio)
+            })
+            .unwrap(),
+            fp48(1)
         );
     }
 
     #[test]
     fn reference_oracle_band_value_matches_spec_vectors() {
+        let half = 1i64 << 33;
+        assert_eq!(
+            oracle_band_value(1_000_000, half, half, 0, fp48(1), 0, 0).unwrap(),
+            BigInt::from(16_777_216i128)
+        );
+        assert_eq!(
+            oracle_band_value(999_237, half, half, 0, fp48(1), 0, 0).unwrap(),
+            BigInt::from(16_777_216i128)
+        );
         assert_eq!(
             oracle_band_value(1_000_000, 1, 1, 0, fp48(1), 0, 0).unwrap(),
             BigInt::from(281_474_976_710_656_000i128)
-        );
-        assert_eq!(
-            oracle_band_value(908_430, 1, 1, 0, fp48(1), 0, 0).unwrap(),
-            BigInt::from(268_278_287_728_377_856i128)
         );
         assert_eq!(
             oracle_band_value(1_000_000, 0, 1, 0, fp48(1), 0, 0),
@@ -1453,9 +1498,7 @@ mod tests {
             propamm_core::CoreError::NegativeInventoryMark => ReferenceError::NegativeInventoryMark,
             propamm_core::CoreError::NonPositiveDivisor => ReferenceError::NonPositiveDivisor,
             propamm_core::CoreError::NonPositivePrice => ReferenceError::NonPositivePrice,
-            propamm_core::CoreError::ZeroRatio => ReferenceError::ZeroRatio,
             propamm_core::CoreError::ZeroCurveStep => ReferenceError::ZeroCurveStep,
-            propamm_core::CoreError::ZeroShapedStep => ReferenceError::ZeroShapedStep,
             propamm_core::CoreError::NegativeRemainder => ReferenceError::NegativeRemainder,
             propamm_core::CoreError::OutOfRange => ReferenceError::OutOfRange,
             propamm_core::CoreError::Overflow => ReferenceError::Overflow,
@@ -2268,6 +2311,10 @@ mod tests {
             5_000_000,
         );
         priced_curve.pool.inventory_mark = 1_000_000;
+        priced_curve.pool.divisors = propamm_core::DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        };
         let mut band = 0usize;
         while band < 3 {
             priced_curve.pool.curve_bands[band].coefficient = propamm_core::Fp48::new(1i128 << 48);
@@ -2475,8 +2522,8 @@ mod tests {
             curve_bands: [curve; 3],
             oracle_bands: [oracle; 3],
             divisors: propamm_core::DivisorPair {
-                first: 1,
-                second: 1,
+                first: 1i64 << 33,
+                second: 1i64 << 33,
             },
             base_addend: 0,
             scale_coefficient: 1_000,

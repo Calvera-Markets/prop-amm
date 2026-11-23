@@ -264,6 +264,10 @@ fn section10_pool() -> PoolSpec {
     spec.inventory_mark = 1_000_000;
     spec.curve = section10_curve();
     spec.oracle = section10_oracle();
+    spec.divisors = DivisorPair {
+        first: 1i64 << 33,
+        second: 1i64 << 33,
+    };
     spec
 }
 
@@ -413,7 +417,7 @@ fn section10_cases() -> Vec<SwapCase> {
         legs(1_000_000, 20_000_000, 5_000_000),
         curve,
         Expect::Payout {
-            amount_out: 1_816_860,
+            amount_out: 1_998_475,
             price: PRICE_TWO,
         },
     );
@@ -477,6 +481,32 @@ fn section10_cases() -> Vec<SwapCase> {
         scales,
         Expect::Payout {
             amount_out: 1_000_000,
+            price: PRICE_TWO,
+        },
+    );
+
+    let mut on_mark = flat;
+    on_mark.inventory_mark = 5_000_000;
+    on_mark.curve.coefficient = Fp48::new(FP48_ONE);
+    push(
+        &mut cases,
+        "direction 0 starts on the inventory mark",
+        0,
+        legs(1_000_000, 20_000_000, 5_000_000),
+        on_mark,
+        Expect::Payout {
+            amount_out: 1_999_800,
+            price: PRICE_TWO,
+        },
+    );
+    push(
+        &mut cases,
+        "direction 1 starts on the inventory mark",
+        1,
+        legs(2_000_000, 20_000_000, 5_000_000),
+        on_mark,
+        Expect::Payout {
+            amount_out: 999_900,
             price: PRICE_TWO,
         },
     );
@@ -774,7 +804,9 @@ fn failure_cases() -> Vec<SwapCase> {
     );
 
     let mut reverse_oracle = section10_pool();
-    reverse_oracle.oracle.low_bound = 1_900_000;
+    // Forward narrowed size is 2_000_000. The reverse narrowed size is the
+    // priced output, 1_998_475, so the bound sits between them.
+    reverse_oracle.oracle.low_bound = 1_999_000;
     push(
         &mut cases,
         "reverse oracle band miss",
@@ -830,7 +862,7 @@ fn failure_cases() -> Vec<SwapCase> {
         legs(1_000_000, 20_000_000, 5_000_000),
         negative_curve,
         Expect::Payout {
-            amount_out: 1_999_198,
+            amount_out: 2_000_000,
             price: PRICE_TWO,
         },
     );
@@ -841,19 +873,34 @@ fn failure_cases() -> Vec<SwapCase> {
         legs(1_000_000, 20_000_000, 5_000_000),
         negative_curve,
         Expect::Payout {
-            amount_out: 499_549,
+            amount_out: 499_950,
             price: PRICE_TWO,
         },
     );
 
-    let mut zero_ratio = flat;
-    zero_ratio.inventory_mark = vault;
-    push_both(
+    let mut on_the_mark = flat;
+    on_the_mark.inventory_mark = vault;
+    push(
         &mut cases,
-        "zero curve ratio",
+        "vault B on the inventory mark",
+        0,
         legs(amount, vault, vault),
-        zero_ratio,
-        || Expect::Reject(SimulationError::Quote(CoreError::ZeroRatio)),
+        on_the_mark,
+        Expect::Payout {
+            amount_out: 2_000,
+            price: PRICE_TWO,
+        },
+    );
+    push(
+        &mut cases,
+        "vault B on the inventory mark",
+        1,
+        legs(amount, vault, vault),
+        on_the_mark,
+        Expect::Payout {
+            amount_out: 500,
+            price: PRICE_TWO,
+        },
     );
     cases
 }

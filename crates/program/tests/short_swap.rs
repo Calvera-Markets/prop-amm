@@ -45,6 +45,8 @@ enum QuoteShape {
     Flat,
     Section10,
     NonPositivePrice,
+    /// Vault B starts equal to the inventory mark, with a live identity curve.
+    OnMark,
 }
 
 struct SwapOutcome {
@@ -351,15 +353,24 @@ fn run_swap_with(spec: &SwapSpec, parties: &SwapParties) -> SwapOutcome {
 fn install_quote(pool: &mut Pool, shape: &QuoteShape) {
     pool.published_price = pod::Fp48(match shape {
         QuoteShape::NonPositivePrice => Fp48::ZERO,
-        QuoteShape::Flat | QuoteShape::Section10 => Fp48::new(2 * FP48_ONE),
+        QuoteShape::Flat | QuoteShape::Section10 | QuoteShape::OnMark => Fp48::new(2 * FP48_ONE),
     });
-    pool.divisors = pod::DivisorPair(DivisorPair {
-        first: 1,
-        second: 1,
+    pool.divisors = pod::DivisorPair(match shape {
+        QuoteShape::Section10 => DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        },
+        QuoteShape::Flat | QuoteShape::NonPositivePrice | QuoteShape::OnMark => DivisorPair {
+            first: 1,
+            second: 1,
+        },
     });
     pool.scale_coefficient = 1_000;
     if matches!(shape, QuoteShape::Section10) {
         pool.inventory_mark = 1_000_000;
+    }
+    if matches!(shape, QuoteShape::OnMark) {
+        pool.inventory_mark = 5_000_000;
     }
     let curve = match shape {
         QuoteShape::Section10 => CurveBand {
@@ -367,6 +378,13 @@ fn install_quote(pool: &mut Pool, shape: &QuoteShape) {
             low_edge: -2_000_000,
             high_edge: 2_000_000,
             mode: 3,
+            _pad: [0; 7],
+        },
+        QuoteShape::OnMark => CurveBand {
+            coefficient: Fp48::new(FP48_ONE),
+            low_edge: -2_000_000,
+            high_edge: 2_000_000,
+            mode: 1,
             _pad: [0; 7],
         },
         QuoteShape::Flat | QuoteShape::NonPositivePrice => CurveBand {
@@ -387,7 +405,7 @@ fn install_quote(pool: &mut Pool, shape: &QuoteShape) {
             mode: 0,
             _pad: [0; 7],
         },
-        QuoteShape::Flat | QuoteShape::NonPositivePrice => OracleBand {
+        QuoteShape::Flat | QuoteShape::NonPositivePrice | QuoteShape::OnMark => OracleBand {
             coefficient: Fp48::ZERO,
             subtraction: Fp48::ZERO,
             addition: Fp48::ZERO,
@@ -606,14 +624,47 @@ fn short_swap_matches_section10_vector_on_chain() {
     spec.user_b = 5_000_000;
     let outcome = run_swap(&spec);
     assert_success(&outcome);
-    assert_eq!(outcome.vault_a_after, 20_000_000 - 1_816_860);
+    assert_eq!(outcome.vault_a_after, 20_000_000 - 1_998_475);
     assert_eq!(outcome.vault_b_after, 5_000_000 + 1_000_000);
-    assert_eq!(outcome.user_a_after, 1_816_860);
+    assert_eq!(outcome.user_a_after, 1_998_475);
     assert_eq!(outcome.user_b_after, 5_000_000 - 1_000_000);
     let stored = receipt(&outcome);
     assert_eq!(stored.signer.as_ref(), outcome.user.as_ref());
     assert_eq!(stored.price.raw(), 2 * FP48_ONE);
     assert_eq!(stored.direction, 0);
     assert_eq!(stored.input_amount, 1_000_000);
-    assert_eq!(stored.quoted_output, 1_816_860);
+    assert_eq!(stored.quoted_output, 1_998_475);
+}
+
+fn starting_mark(outcome: &SwapOutcome) -> u64 {
+    let pool: Pool = try_pod_read_unaligned(&outcome.pool_before).expect("pool bytes");
+    pool.inventory_mark
+}
+
+#[test]
+fn short_swap_direction0_starts_on_the_inventory_mark() {
+    let mut spec = flat_spec(0, 1_000_000);
+    spec.quote = QuoteShape::OnMark;
+    let outcome = run_swap(&spec);
+    assert_success(&outcome);
+    assert_eq!(starting_mark(&outcome), outcome.vault_b_before);
+    assert_eq!(outcome.vault_a_before - outcome.vault_a_after, 1_999_800);
+    assert_eq!(outcome.vault_b_after - outcome.vault_b_before, 1_000_000);
+    assert_eq!(outcome.user_a_after - outcome.user_a_before, 1_999_800);
+    assert_eq!(outcome.user_b_before - outcome.user_b_after, 1_000_000);
+    assert_eq!(receipt(&outcome).quoted_output, 1_999_800);
+}
+
+#[test]
+fn short_swap_direction1_starts_on_the_inventory_mark() {
+    let mut spec = flat_spec(1, 2_000_000);
+    spec.quote = QuoteShape::OnMark;
+    let outcome = run_swap(&spec);
+    assert_success(&outcome);
+    assert_eq!(starting_mark(&outcome), outcome.vault_b_before);
+    assert_eq!(outcome.vault_b_before - outcome.vault_b_after, 999_900);
+    assert_eq!(outcome.vault_a_after - outcome.vault_a_before, 2_000_000);
+    assert_eq!(outcome.user_b_after - outcome.user_b_before, 999_900);
+    assert_eq!(outcome.user_a_before - outcome.user_a_after, 2_000_000);
+    assert_eq!(receipt(&outcome).quoted_output, 999_900);
 }

@@ -22,8 +22,8 @@ const FP48_TWO: i128 = FP48_ONE * 2;
 
 /// Shape one curve `fp48` quotient by `mode`.
 ///
-/// The selected curve band stores this mode. The quote shapes `q_after` and
-/// `q_step` with it before those values enter the curve-value difference.
+/// The selected curve band stores this mode. The quote shapes `q_before` and
+/// `q_after` with it before those values enter the curve-value difference.
 /// The resulting curve value is added to the running total, so the mode
 /// chooses how strongly vault-B movement changes the payout.
 ///
@@ -259,7 +259,8 @@ mod tests {
     }
 
     fn threshold_quotient() -> Fp48 {
-        fp(70_368_744_177_664)
+        // Spec §10: `1_000_000 << 30` when the divisor product is `2^66`.
+        fp(1_073_741_824_000_000)
     }
 
     #[test]
@@ -272,11 +273,10 @@ mod tests {
         let mode2 = shr_product(quotient.raw(), adjusted);
         assert_eq!(apply_mode(quotient, 2), Ok(fp(mode2)));
 
-        // Spec §10 curve-and-oracle check: mode 3 of the threshold is
-        // 17_592_186_044_416.
-        assert_eq!(apply_mode(quotient, 3), Ok(fp(17_592_186_044_416)));
+        // Spec §10: mode 3 of the threshold is `4_096_000_000_000_000`.
+        assert_eq!(apply_mode(quotient, 3), Ok(fp(4_096_000_000_000_000)));
 
-        let q_after = fp(351_843_720_888_320);
+        let q_after = fp(5_368_709_120_000_000);
         assert_eq!(apply_mode(q_after, 1), Ok(q_after));
         assert_eq!(apply_mode(Fp48::ZERO, 0), Ok(Fp48::ZERO));
         assert_eq!(apply_mode(Fp48::ZERO, 1), Ok(Fp48::ZERO));
@@ -302,7 +302,7 @@ mod tests {
         let shifted = isqrt(remainder.raw()).expect("isqrt million") << SQRT_ROOT_SHIFT;
         assert_eq!(shifted, 281_474_976_710_656_000);
 
-        // Spec §10: mode 0 with coefficient fp48(1) and addition 0.
+        // Mode 0 of `fp48(1_000_000)` with coefficient `fp48(1)` and addition 0.
         assert_eq!(
             oracle_mode(remainder, 0, coefficient, addition),
             Ok(fp(281_474_976_710_656_000))
@@ -370,8 +370,8 @@ mod tests {
         let scale2 = shr_product(adjusted, FP48_ONE + FP48_ONE / 2);
         assert_eq!(mode_scale(value, 2), Ok(fp(scale2)));
 
-        // Spec §10: mode-3 scale of the threshold is 140_737_488_355_328.
-        assert_eq!(mode_scale(value, 3), Ok(fp(140_737_488_355_328)));
+        // Spec §10: mode-3 scale of the threshold is `2_147_483_648_000_000`.
+        assert_eq!(mode_scale(value, 3), Ok(fp(2_147_483_648_000_000)));
 
         assert_eq!(mode_scale(Fp48::ZERO, 0), Err(CoreError::DivisionByZero));
         assert_eq!(mode_scale(fp(-1), 0), Err(CoreError::NegativeSquareRoot));

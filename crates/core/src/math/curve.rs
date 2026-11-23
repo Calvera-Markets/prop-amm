@@ -4,21 +4,23 @@
 //! is removed. The result is an `fp48` addend in the quote running total: a
 //! larger total raises the quote factor and lowers the amount the vault pays.
 //!
-//! A positive mark turns the threshold path on when both absolute
-//! mark-adjusted balances sit strictly above the mark. Each raw quotient is
-//! compared with the threshold quotient before mode shaping. A quotient that
-//! is strictly above the threshold keeps the shaped value at the threshold
-//! and extends it with the mode scale. A quotient equal to the threshold
-//! stays on the ordinary mode path.
+//! Every raw quotient divides by the band divisor. A positive mark turns the
+//! threshold path on when both absolute mark-adjusted balances sit strictly
+//! above the mark. The threshold quotient truncates `mark << 96` by that same
+//! divisor. A quotient that does not fit, or that is not positive, turns the
+//! path off. Each raw quotient is compared with the threshold before mode
+//! shaping. A quotient that is strictly above the threshold keeps the shaped
+//! value at the threshold and extends it with the mode scale. A quotient
+//! equal to the threshold stays on the ordinary mode path.
 
 use crate::error::CoreError;
-use crate::math::fp48::{trunc_div_wide, trunc_shr48_wide, Fp48, FP48_FRAC_BITS};
+use crate::math::fp48::{ceil_div_wide, trunc_div_wide, trunc_shr48_wide, Fp48, FP48_FRAC_BITS};
 use crate::math::i256::I256;
 use crate::math::mode::{apply_mode, mode_scale};
 use crate::quote::{CurveBand, DivisorPair};
 
 /// Extra left shift that turns an integer token amount into the dividend of
-/// an `fp48` quotient whose divisor is itself `fp48`.
+/// an `fp48` quotient whose divisor is an integer band divisor.
 const FP48_PRESHIFT: u32 = FP48_FRAC_BITS * 2;
 
 /// Compute the curve value of one selected band.
@@ -28,9 +30,20 @@ const FP48_PRESHIFT: u32 = FP48_FRAC_BITS * 2;
 /// the stored band-divisor pair. `mark` is the inventory mark, which is also
 /// the threshold term. `band` is the already selected curve band.
 ///
-/// The divisor is the product of both positive halves. The function fails
-/// when that pair is not positive, when the ratio is zero, when `q_step` is
-/// zero, when `v_step` is zero, or when a checked arithmetic step overflows.
+/// The divisor `D` is the product of both positive halves. The three raw
+/// quotients all divide by `D`:
+///
+/// - `q_before` truncates `abs_before << 96` by `D`
+/// - `q_after` ceils `abs_after << 96` by `D`
+/// - `Q` ceils `trade_step << 96` by `D`
+///
+/// The curve value is the average slope of `apply_mode` from `q_before` to
+/// `q_after`, per unit of `Q`, times the band coefficient. A zero
+/// before-distance is a normal input: `q_before` is 0 and the slope is the
+/// shaped after-quotient divided by `Q`.
+///
+/// The function fails when the divisor pair is not positive, when `Q` is
+/// zero, or when a checked arithmetic step does not fit.
 pub fn curve_band_value(
     abs_before: u64,
     abs_after: u64,
@@ -40,22 +53,18 @@ pub fn curve_band_value(
     band: CurveBand,
 ) -> Result<Fp48, CoreError> {
     let divisor = positive_divisor(divisors)?;
-    let ratio = curve_ratio(abs_before, divisor)?;
-    let q_after = shifted_quotient(abs_after, ratio)?;
-    let q_step = shifted_quotient(trade_step, ratio)?;
-    if q_step.raw() == 0 {
+    let q_before = truncating_quotient(abs_before, divisor)?;
+    let q_after = ceiling_quotient(abs_after, divisor)?;
+    let q_step = ceiling_quotient(trade_step, divisor)?;
+    if q_step == 0 {
         return Err(CoreError::ZeroCurveStep);
     }
 
-    let threshold = threshold_quotient(abs_before, abs_after, mark, ratio)?;
-    let v_after = shaped_quotient(q_after, band.mode, threshold)?;
-    let v_step = shaped_quotient(q_step, band.mode, threshold)?;
-    if v_step.raw() == 0 {
-        return Err(CoreError::ZeroShapedStep);
-    }
-
-    let diff = checked_sub_i128(v_after.raw(), v_step.raw())?;
-    let shaped = shifted_div(diff, v_step.raw())?;
+    let threshold = threshold_quotient(abs_before, abs_after, mark, divisor)?;
+    let v_before = shaped_quotient(Fp48::new(q_before), band.mode, threshold)?;
+    let v_after = shaped_quotient(Fp48::new(q_after), band.mode, threshold)?;
+    let diff = checked_sub_i128(v_after.raw(), v_before.raw())?;
+    let shaped = slope_quotient(diff, q_step)?;
     coefficient_product(shaped, band.coefficient)
 }
 
@@ -70,36 +79,34 @@ fn positive_divisor(divisors: DivisorPair) -> Result<i128, CoreError> {
     }
 }
 
-fn curve_ratio(abs_before: u64, divisor: i128) -> Result<i128, CoreError> {
-    let dividend = I256::from_u64(abs_before).checked_shl(FP48_FRAC_BITS)?;
-    let ratio = trunc_div_wide(dividend, I256::from_i128(divisor))?.to_i128()?;
-    if ratio == 0 {
-        Err(CoreError::ZeroRatio)
-    } else {
-        Ok(ratio)
-    }
+fn shifted_dividend(amount: u64) -> Result<I256, CoreError> {
+    I256::from_u64(amount).checked_shl(FP48_PRESHIFT)
 }
 
-fn shifted_quotient(amount: u64, ratio: i128) -> Result<Fp48, CoreError> {
-    let dividend = I256::from_u64(amount).checked_shl(FP48_PRESHIFT)?;
-    let raw = trunc_div_wide(dividend, I256::from_i128(ratio))?.to_i128()?;
-    Ok(Fp48::new(raw))
+fn truncating_quotient(amount: u64, divisor: i128) -> Result<i128, CoreError> {
+    let dividend = shifted_dividend(amount)?;
+    trunc_div_wide(dividend, I256::from_i128(divisor))?.to_i128()
+}
+
+fn ceiling_quotient(amount: u64, divisor: i128) -> Result<i128, CoreError> {
+    let dividend = shifted_dividend(amount)?;
+    ceil_div_wide(dividend, I256::from_i128(divisor))?.to_i128()
 }
 
 fn threshold_quotient(
     abs_before: u64,
     abs_after: u64,
     mark: u64,
-    ratio: i128,
+    divisor: i128,
 ) -> Result<Option<Fp48>, CoreError> {
     if mark == 0 || abs_before <= mark || abs_after <= mark {
         Ok(None)
     } else {
-        let quotient = shifted_quotient(mark, ratio)?;
-        if quotient.raw() > 0 {
-            Ok(Some(quotient))
-        } else {
-            Ok(None)
+        match truncating_quotient(mark, divisor) {
+            Ok(raw) if raw > 0 => Ok(Some(Fp48::new(raw))),
+            Ok(_) => Ok(None),
+            Err(CoreError::OutOfRange) => Ok(None),
+            Err(err) => Err(err),
         }
     }
 }
@@ -121,9 +128,9 @@ fn threshold_chain(raw: Fp48, threshold: Fp48, mode: u8) -> Result<Fp48, CoreErr
     add_fp48(mode_result, extended)
 }
 
-fn shifted_div(diff: i128, v_step: i128) -> Result<Fp48, CoreError> {
+fn slope_quotient(diff: i128, q_step: i128) -> Result<Fp48, CoreError> {
     let dividend = I256::from_i128(diff).checked_shl(FP48_FRAC_BITS)?;
-    let raw = trunc_div_wide(dividend, I256::from_i128(v_step))?.to_i128()?;
+    let raw = ceil_div_wide(dividend, I256::from_i128(q_step))?.to_i128()?;
     Ok(Fp48::new(raw))
 }
 
@@ -174,8 +181,15 @@ mod tests {
     use super::curve_band_value;
     use crate::error::CoreError;
     use crate::math::fp48::{Fp48, FP48_ONE};
-    use crate::math::mode::{apply_mode, mode_scale};
     use crate::quote::{CurveBand, DivisorPair};
+
+    /// Section 10 divisor product `2^66`, split into equal `i64` halves.
+    fn section10_divisors() -> DivisorPair {
+        DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        }
+    }
 
     fn fp(raw: i128) -> Fp48 {
         Fp48::new(raw)
@@ -214,30 +228,30 @@ mod tests {
             4_000_000,
             5_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         );
-        assert_eq!(value, Ok(fp(2_251_799_813_685_248)));
+        assert_eq!(value, Ok(fp(2_147_483_648_000_000)));
 
         let reverse = curve_band_value(
             5_000_000,
-            4_091_570,
-            908_430,
-            unit_divisors(),
+            4_000_763,
+            999_237,
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         );
-        assert_eq!(reverse, Ok(fp(2_168_553_808_925_827)));
+        assert_eq!(reverse, Ok(fp(-2_147_483_648_000_000)));
     }
 
     #[test]
-    fn threshold_off_when_mark_zero() {
+    fn both_quotients_above_the_mark_take_the_chain() {
         let with_mark = curve_band_value(
             4_000_000,
             5_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         )
@@ -246,53 +260,68 @@ mod tests {
             4_000_000,
             5_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             0,
             mode3_unit_band(),
         )
         .expect("mark zero");
-
-        let q_after = fp(351_843_720_888_320);
-        let q_step = fp(70_368_744_177_664);
-        let v_after = apply_mode(q_after, 3).expect("mode 3 q_after");
-        let v_step = apply_mode(q_step, 3).expect("mode 3 q_step");
-        let diff = v_after.raw() - v_step.raw();
-        let shaped = (diff << 48) / v_step.raw();
-        assert_eq!(mark_zero, fp(shaped));
-        assert_ne!(mark_zero, with_mark);
+        assert_ne!(with_mark, mark_zero);
+        assert_eq!(with_mark, fp(2_147_483_648_000_000));
     }
 
     #[test]
-    fn q_step_equal_threshold_skips_chain() {
-        // Spec §10: q_step equals the threshold, so v_step stays on mode 3 of
-        // the raw quotient. q_after is strictly above the threshold and takes
-        // the chain.
-        let q_step = fp(70_368_744_177_664);
-        let threshold = q_step;
-        assert_eq!(q_step, threshold);
-        let v_step = apply_mode(q_step, 3).expect("mode 3 of q_step");
-        assert_eq!(v_step, fp(17_592_186_044_416));
-
-        let q_after = fp(351_843_720_888_320);
-        let mode_at_threshold = apply_mode(threshold, 3).expect("mode 3 of threshold");
-        let scale = mode_scale(threshold, 3).expect("mode 3 scale");
-        let delta = q_after.raw() - threshold.raw();
-        let extended = crate::math::fp48::trunc_shr48_wide(
-            crate::math::i256::I256::mul_i128(scale.raw(), delta).expect("scale product"),
-        )
-        .expect("drop 48 bits");
-        let v_after = mode_at_threshold.raw() + extended;
-        assert_eq!(v_after, 158_329_674_399_744);
-
+    fn quotient_equal_to_threshold_stays_on_mode() {
+        // D = 2^100, so the raw quotient is `amount / 16`.
+        // mark 2^34 and abs_before 2^34+15 both truncate to 2^30.
+        // abs_after is 2^48 buckets higher, so only that side takes the chain.
+        let divisors = DivisorPair {
+            first: 1i64 << 50,
+            second: 1i64 << 50,
+        };
+        let mark = 1u64 << 34;
         let value = curve_band_value(
-            4_000_000,
-            5_000_000,
-            1_000_000,
-            unit_divisors(),
-            1_000_000,
+            mark + 15,
+            mark + (1u64 << 52),
+            16,
+            divisors,
+            mark,
             mode3_unit_band(),
         );
-        assert_eq!(value, Ok(fp(2_251_799_813_685_248)));
+        assert_eq!(value, Ok(fp(1i128 << 79)));
+
+        let unmarked = curve_band_value(
+            mark + 15,
+            mark + (1u64 << 52),
+            16,
+            divisors,
+            0,
+            mode3_unit_band(),
+        )
+        .expect("threshold off");
+        assert_ne!(value.expect("threshold on"), unmarked);
+    }
+
+    #[test]
+    fn on_the_mark_is_the_slope_of_the_trade_step() {
+        let identity = curve_band_value(
+            0,
+            1_000,
+            1_000,
+            section10_divisors(),
+            0,
+            band_with(1, FP48_ONE),
+        );
+        assert_eq!(identity, Ok(fp(FP48_ONE)));
+
+        let squared = curve_band_value(
+            0,
+            1_000_000,
+            1_000_000,
+            section10_divisors(),
+            0,
+            mode3_unit_band(),
+        );
+        assert_eq!(squared, Ok(fp(1_073_741_824_000_000)));
     }
 
     #[test]
@@ -301,7 +330,7 @@ mod tests {
             4_000_000,
             5_000_000,
             0,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         );
@@ -309,7 +338,7 @@ mod tests {
     }
 
     #[test]
-    fn curve_fails_nonpositive_divisor_ratio_and_shaped_step() {
+    fn curve_fails_nonpositive_divisor() {
         assert_eq!(
             curve_band_value(
                 4_000_000,
@@ -338,28 +367,25 @@ mod tests {
             ),
             Err(CoreError::NonPositiveDivisor)
         );
-        assert_eq!(
-            curve_band_value(
-                0,
-                5_000_000,
-                1_000_000,
-                unit_divisors(),
-                0,
-                mode3_unit_band()
-            ),
-            Err(CoreError::ZeroRatio)
-        );
+    }
 
-        // Mode 3 of a tiny positive q_step truncates to zero after the square.
-        let tiny = curve_band_value(
-            1u64 << 40,
-            (1u64 << 40) + 1,
-            1,
+    #[test]
+    fn zero_shaped_difference_is_a_zero_curve() {
+        let value = curve_band_value(5, 5, 1, unit_divisors(), 0, band_with(1, FP48_ONE));
+        assert_eq!(value, Ok(fp(0)));
+    }
+
+    #[test]
+    fn mode3_of_a_unit_divisor_does_not_fit() {
+        let err = curve_band_value(
+            4_000_000,
+            5_000_000,
+            1_000_000,
             unit_divisors(),
             0,
             mode3_unit_band(),
         );
-        assert_eq!(tiny, Err(CoreError::ZeroShapedStep));
+        assert_eq!(err, Err(CoreError::OutOfRange));
     }
 
     #[test]
@@ -368,25 +394,25 @@ mod tests {
             4_000_000,
             5_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         )
         .expect("both above");
         let before_equal = curve_band_value(
             1_000_000,
-            5_000_000,
+            2_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         )
         .expect("before equal to mark");
         let before_equal_mark_zero = curve_band_value(
             1_000_000,
-            5_000_000,
+            2_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             0,
             mode3_unit_band(),
         )
@@ -398,7 +424,7 @@ mod tests {
             4_000_000,
             1_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             1_000_000,
             mode3_unit_band(),
         )
@@ -407,7 +433,7 @@ mod tests {
             4_000_000,
             1_000_000,
             1_000_000,
-            unit_divisors(),
+            section10_divisors(),
             0,
             mode3_unit_band(),
         )
@@ -417,51 +443,42 @@ mod tests {
 
     #[test]
     fn curve_uses_product_of_both_divisor_halves() {
-        let unit = curve_band_value(
+        let split_even = curve_band_value(
             4_000_000,
             5_000_000,
             1_000_000,
-            unit_divisors(),
-            0,
+            section10_divisors(),
+            1_000_000,
             mode3_unit_band(),
         )
-        .expect("unit divisor");
-        let halves = curve_band_value(
-            8_000_000,
-            10_000_000,
-            2_000_000,
+        .expect("equal halves");
+        let split_uneven = curve_band_value(
+            4_000_000,
+            5_000_000,
+            1_000_000,
             DivisorPair {
-                first: 2,
-                second: 2,
+                first: 1i64 << 30,
+                second: 1i64 << 36,
             },
-            0,
+            1_000_000,
             mode3_unit_band(),
         )
-        .expect("product divisor");
-        assert_eq!(unit, halves);
+        .expect("uneven halves");
+        assert_eq!(split_even, split_uneven);
     }
 
     #[test]
     fn curve_rounds_positive_addend_up() {
-        let exact = curve_band_value(
-            4_000_000,
-            5_000_000,
-            1_000_000,
-            unit_divisors(),
-            0,
-            band_with(1, FP48_ONE),
-        )
-        .expect("mode 1 unit coefficient");
-        let rounded = curve_band_value(
-            4_000_000,
-            5_000_000,
-            1_000_000,
-            unit_divisors(),
-            0,
-            band_with(1, FP48_ONE + 1),
-        )
-        .expect("mode 1 coefficient with remainder");
-        assert!(rounded.raw() > exact.raw());
+        let divisors = DivisorPair {
+            first: 3,
+            second: 1,
+        };
+        let exact = curve_band_value(1, 4, 3, divisors, 0, band_with(1, FP48_ONE))
+            .expect("mode 1 unit coefficient");
+        let rounded = curve_band_value(1, 4, 3, divisors, 0, band_with(1, FP48_ONE + 1))
+            .expect("mode 1 coefficient with remainder");
+        assert_eq!(exact, fp(FP48_ONE + 1));
+        assert_eq!(rounded, fp(FP48_ONE + 3));
     }
 
     #[test]
@@ -472,7 +489,7 @@ mod tests {
                 4_000_000,
                 5_000_000,
                 1_000_000,
-                unit_divisors(),
+                section10_divisors(),
                 0,
                 band_with(mode, FP48_ONE),
             );
@@ -484,7 +501,7 @@ mod tests {
                 4_000_000,
                 5_000_000,
                 1_000_000,
-                unit_divisors(),
+                section10_divisors(),
                 0,
                 band_with(4, FP48_ONE),
             ),

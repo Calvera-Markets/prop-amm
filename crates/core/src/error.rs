@@ -40,12 +40,8 @@ pub enum CoreError {
     NonPositiveDivisor,
     /// The selected price is zero or negative.
     NonPositivePrice,
-    /// The curve ratio `trunc_div(abs_before << 48, divisor)` is zero.
-    ZeroRatio,
-    /// The curve step quotient `q_step` is zero.
+    /// The curve trade-step quotient `Q` is zero.
     ZeroCurveStep,
-    /// The shaped curve step `v_step` is zero.
-    ZeroShapedStep,
     /// The oracle remainder after subtraction is negative.
     NegativeRemainder,
     /// `amount_in` exceeds the signed 64-bit maximum.

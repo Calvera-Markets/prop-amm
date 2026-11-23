@@ -287,6 +287,10 @@ mod tests {
     fn section10_pool() -> QuotePoolFields {
         let mut pool = flat_pool(PoolPhase::Created, 2 * FP48_ONE, 0);
         pool.inventory_mark = 1_000_000;
+        pool.divisors = DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        };
         let curve = CurveBand {
             coefficient: Fp48::new(FP48_ONE),
             low_edge: -2_000_000,
@@ -382,7 +386,7 @@ mod tests {
             0,
         )
         .expect("section 10");
-        assert_eq!(priced.amount_out, 1_816_860);
+        assert_eq!(priced.amount_out, 1_998_475);
         assert_eq!(priced.price.raw(), 2 * FP48_ONE);
     }
 
@@ -465,7 +469,7 @@ mod tests {
         swap.amount_in = 1_000_000;
         swap.vault_a = 20_000_000;
         let priced = simulate_short_swap(&swap).expect("section 10");
-        assert_eq!(priced.amount_out, 1_816_860);
+        assert_eq!(priced.amount_out, 1_998_475);
         assert_eq!(priced.price.raw(), 2 * FP48_ONE);
     }
 

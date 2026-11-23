@@ -466,8 +466,8 @@ mod tests {
             curve_bands: [wide_curve_band(Fp48::new(FP48_ONE), 3); 3],
             oracle_bands: [wide_oracle_band(Fp48::new(FP48_ONE), Fp48::ZERO, 0); 3],
             divisors: DivisorPair {
-                first: 1,
-                second: 1,
+                first: 1i64 << 33,
+                second: 1i64 << 33,
             },
             base_addend: 0,
             scale_coefficient: 1_000,
@@ -515,7 +515,7 @@ mod tests {
         let ladder = zero_ladder();
         let input = section10_input(&ladder);
         let priced = quote_pipeline(&input).expect("section 10 pipeline");
-        assert_eq!(priced.amount_out, 1_816_860);
+        assert_eq!(priced.amount_out, 1_998_475);
         let payout = finish_search(
             priced.amount_out,
             input.amount_in,
@@ -524,7 +524,89 @@ mod tests {
             input.vault_b,
             &input.pool,
         );
-        assert_eq!(payout, Ok(1_816_860));
+        assert_eq!(payout, Ok(1_998_475));
+    }
+
+    fn on_mark_pool() -> QuotePoolFields {
+        QuotePoolFields {
+            phase: PoolPhase::Created,
+            published_price: Fp48::new(2 * FP48_ONE),
+            live_price: Fp48::ZERO,
+            inventory_mark: 5_000_000,
+            curve_bands: [wide_curve_band(Fp48::new(FP48_ONE), 1); 3],
+            oracle_bands: [wide_oracle_band(Fp48::ZERO, Fp48::ZERO, 1); 3],
+            divisors: DivisorPair {
+                first: 1,
+                second: 1,
+            },
+            base_addend: 0,
+            scale_coefficient: 1_000,
+            late_scale: 0,
+            quote_divisor: 0,
+            direction_scale_0: 0,
+            direction_scale_1: 0,
+        }
+    }
+
+    fn on_mark_input<'a>(
+        ladder: &'a [LadderPair; 10],
+        direction: Direction,
+        amount_in: u64,
+    ) -> QuoteInput<'a> {
+        QuoteInput {
+            amount_in,
+            direction,
+            vault_a: 20_000_000,
+            vault_b: 5_000_000,
+            pool: on_mark_pool(),
+            ladder,
+            table_adjust: Fp48::ZERO,
+            program_header_scan_hit: false,
+            side_pair: Fp48::ZERO,
+            pair_flag: false,
+            quote_age: 0,
+            trailing_scale: 0,
+            liquidity_scale: 1_000,
+            rules_result: OptionalRulesResult::Absent,
+        }
+    }
+
+    #[test]
+    fn swap_starts_with_vault_b_on_the_inventory_mark() {
+        // Vault B and the inventory mark are both 5_000_000, so the trade
+        // starts on the mark. Mode 1 with coefficient 1 has slope 1 over
+        // that trade. Finish keeps the priced output: the reverse amount
+        // equals the input. Direction 1's reverse lands back on the mark.
+        let ladder = zero_ladder();
+        let direction_0 = on_mark_input(&ladder, Direction::Zero, 1_000_000);
+        let priced_0 = quote_pipeline(&direction_0).expect("direction 0 on the mark");
+        assert_eq!(priced_0.amount_out, 1_999_800);
+        assert_eq!(
+            finish_search(
+                priced_0.amount_out,
+                direction_0.amount_in,
+                &direction_0.direction,
+                direction_0.vault_a,
+                direction_0.vault_b,
+                &direction_0.pool,
+            ),
+            Ok(1_999_800)
+        );
+
+        let direction_1 = on_mark_input(&ladder, Direction::One, 2_000_000);
+        let priced_1 = quote_pipeline(&direction_1).expect("direction 1 on the mark");
+        assert_eq!(priced_1.amount_out, 999_900);
+        assert_eq!(
+            finish_search(
+                priced_1.amount_out,
+                direction_1.amount_in,
+                &direction_1.direction,
+                direction_1.vault_a,
+                direction_1.vault_b,
+                &direction_1.pool,
+            ),
+            Ok(999_900)
+        );
     }
 
     #[test]
@@ -695,15 +777,22 @@ mod tests {
 
     #[test]
     fn finish_fails_when_four_steps_do_not_fit() {
+        // Mode 3 with the mark off makes the reverse slope steeper as the
+        // candidate shrinks, so each of the four steps still asks for more
+        // than `amount_in`. A flat negative oracle addition does not: one
+        // shrink then lands on a candidate that fits.
         let mut pool = section10_pool();
+        pool.inventory_mark = 0;
         let mut index = 0usize;
         while index < 3 {
-            pool.oracle_bands[index].addition = Fp48::new(-2_000 * FP48_ONE);
+            pool.curve_bands[index].coefficient = Fp48::new(50 * FP48_ONE);
+            pool.oracle_bands[index].coefficient = Fp48::ZERO;
+            pool.oracle_bands[index].mode = 1;
             index += 1;
         }
         assert_eq!(
             finish_search(
-                1_816_860,
+                1_998_475,
                 1_000_000,
                 &Direction::Zero,
                 20_000_000,

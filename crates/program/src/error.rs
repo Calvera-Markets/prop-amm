@@ -192,9 +192,7 @@ impl From<CoreError> for PropammError {
             | CoreError::OutOfRange
             | CoreError::NegativeSquareRoot
             | CoreError::NonPositivePrice
-            | CoreError::ZeroRatio
             | CoreError::ZeroCurveStep
-            | CoreError::ZeroShapedStep
             | CoreError::NegativeRemainder
             | CoreError::AmountExceedsSignedMax
             | CoreError::NegativeTradeStep

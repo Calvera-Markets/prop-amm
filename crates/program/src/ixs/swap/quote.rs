@@ -189,6 +189,10 @@ mod tests {
     fn section10_pool() -> Pool {
         let mut pool = flat_pool();
         pool.inventory_mark = 1_000_000;
+        pool.divisors = pod::DivisorPair(DivisorPair {
+            first: 1i64 << 33,
+            second: 1i64 << 33,
+        });
         let curve = CurveBand {
             coefficient: Fp48::new(FP48_ONE),
             low_edge: -2_000_000,
@@ -247,7 +251,7 @@ mod tests {
             &flat_request(1_000_000, &Direction::Zero, 0),
         )
         .expect("section 10 vector");
-        assert_eq!(priced.amount_out, 1_816_860);
+        assert_eq!(priced.amount_out, 1_998_475);
         assert_eq!(priced.price.raw(), 2 * FP48_ONE);
     }
 
