@@ -31,6 +31,8 @@ pub struct ReferenceFinishPool {
     pub live_price: BigInt,
     /// Inventory mark.
     pub inventory_mark: u64,
+    /// Curve threshold word. Zero turns the tangent path off.
+    pub curve_threshold: u64,
     /// Three curve bands.
     pub curve_bands: [ReferenceCurveBand; 3],
     /// Three oracle bands.
@@ -130,7 +132,7 @@ fn evaluate_candidate(
         trade_step: trade_step.clone(),
         divisor_first: BigInt::from(pool.divisor_first),
         divisor_second: BigInt::from(pool.divisor_second),
-        mark: BigInt::from(pool.inventory_mark),
+        threshold: BigInt::from(pool.curve_threshold),
         mode: curve.mode,
         coefficient: curve.coefficient.clone(),
     })?;

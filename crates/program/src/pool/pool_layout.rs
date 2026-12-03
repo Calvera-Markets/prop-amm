@@ -167,7 +167,7 @@ pub struct PoolReceipt {
 unsafe impl Zeroable for PoolReceipt {}
 unsafe impl Pod for PoolReceipt {}
 
-/// The 880-byte pool account. One `bytemuck` cast covers every field group.
+/// The 888-byte pool account. One `bytemuck` cast covers every field group.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Pool {
@@ -223,6 +223,8 @@ pub struct Pool {
     pub direction_scale_1: i64,
     /// Last successful swap receipt.
     pub receipt: PoolReceipt,
+    /// Curve threshold word. Zero turns the tangent path off.
+    pub curve_threshold: u64,
     /// Phase. Last eight bytes of the account.
     pub phase: pod::PoolPhase,
 }
@@ -395,6 +397,8 @@ pub mod offsets {
     pub const DIRECTION_SCALE_1_OFFSET: usize = core::mem::offset_of!(Pool, direction_scale_1);
     /// [`Pool::receipt`].
     pub const RECEIPT_OFFSET: usize = core::mem::offset_of!(Pool, receipt);
+    /// [`Pool::curve_threshold`].
+    pub const CURVE_THRESHOLD_OFFSET: usize = core::mem::offset_of!(Pool, curve_threshold);
     /// [`PoolReceipt::signer`].
     pub const RECEIPT_SIGNER_OFFSET: usize = core::mem::offset_of!(PoolReceipt, signer);
     /// [`PoolReceipt::price`].
@@ -433,6 +437,7 @@ pub mod offsets {
     const _: () = assert!(DIRECTION_SCALE_0_OFFSET == 784);
     const _: () = assert!(DIRECTION_SCALE_1_OFFSET == 792);
     const _: () = assert!(RECEIPT_OFFSET == 800);
+    const _: () = assert!(CURVE_THRESHOLD_OFFSET == 872);
     const _: () = assert!(RECEIPT_SIGNER_OFFSET == 0);
     const _: () = assert!(RECEIPT_PRICE_OFFSET == 32);
     const _: () = assert!(RECEIPT_INPUT_AMOUNT_OFFSET == 48);

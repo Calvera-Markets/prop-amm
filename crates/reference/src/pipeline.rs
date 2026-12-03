@@ -71,6 +71,8 @@ pub struct ReferenceQuoteInput {
     pub live_price: BigInt,
     /// Inventory mark.
     pub inventory_mark: u64,
+    /// Curve threshold word. Zero turns the tangent path off.
+    pub curve_threshold: u64,
     /// Three curve bands.
     pub curve_bands: [ReferenceCurveBand; 3],
     /// Three oracle bands.
@@ -165,7 +167,7 @@ pub fn quote_pipeline(input: &ReferenceQuoteInput) -> Result<BigInt, ReferenceEr
         trade_step: trade_step.clone(),
         divisor_first: BigInt::from(input.divisor_first),
         divisor_second: BigInt::from(input.divisor_second),
-        mark: BigInt::from(input.inventory_mark),
+        threshold: BigInt::from(input.curve_threshold),
         mode: curve_band.mode,
         coefficient: curve_band.coefficient.clone(),
     })?;

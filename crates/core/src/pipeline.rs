@@ -142,7 +142,7 @@ fn base_addends(
         inventory.abs_after,
         trade_step_u,
         input.pool.divisors,
-        input.pool.inventory_mark,
+        input.pool.curve_threshold,
         selected.curve,
     )?;
     let oracle = oracle_band_value(converted.trade_step, &input.pool.divisors, &selected.oracle)?;
@@ -594,6 +594,7 @@ mod tests {
             published_price: Fp48::new(2 * FP48_ONE),
             live_price: Fp48::ZERO,
             inventory_mark: 0,
+            curve_threshold: 0,
             curve_bands: [zero_curve_band(); 3],
             oracle_bands: [zero_oracle_band(); 3],
             divisors: DivisorPair {

@@ -399,6 +399,7 @@ fn base_request(keys: &Keys, landing: Landing, published: i128, live: i128) -> C
         curve: symmetric_curve(1).map(pod::CurveBand),
         oracle: contiguous_oracle().map(pod::OracleBand),
         ladder: valid_ladder().map(pod::LadderPair),
+        curve_threshold: 0,
     }
 }
 
@@ -928,6 +929,13 @@ fn apply_case(pool: &mut Pool, case: &SwapCase) {
     pool.live_price = pod::Fp48(Fp48::new(case.live_raw));
     pool.phase = pod::PoolPhase(case.phase);
     pool.inventory_mark = case.inventory_mark;
+    pool.curve_threshold = match case.quote {
+        QuoteInstall::Section10
+        | QuoteInstall::ReverseCurveMiss
+        | QuoteInstall::ReverseOracleMiss
+        | QuoteInstall::ReverseFactor => 1_000_000,
+        QuoteInstall::Flat | QuoteInstall::MissingCurve | QuoteInstall::MissingOracle => 0,
+    };
     pool.live_slot = case.live_slot;
     pool.quote_slot = case.quote_slot;
     pool.max_age = case.max_age;
@@ -957,6 +965,7 @@ fn core_fields(pool: &Pool) -> QuotePoolFields {
         published_price: pool.published_price(),
         live_price: pool.live_price(),
         inventory_mark: pool.inventory_mark,
+        curve_threshold: pool.curve_threshold,
         curve_bands: *pool.curve_bands(),
         oracle_bands: *pool.oracle_bands(),
         divisors: pool.divisors(),

@@ -80,6 +80,8 @@ pub struct CreateRequest {
     pub oracle: [pod::OracleBand; ORACLE_BAND_COUNT],
     /// Ten ladder pairs.
     pub ladder: [pod::LadderPair; LADDER_PAIR_COUNT],
+    /// Curve threshold word stored on the pool. Zero turns the tangent path off.
+    pub curve_threshold: u64,
 }
 
 // SAFETY: `CreateRequest` is `repr(C)`, every field is `Pod`, and the layout
@@ -170,7 +172,7 @@ pub fn encode_create_request(request: &CreateRequest, out: &mut [u8]) -> Result<
 }
 
 const _: () = assert!(align_of::<CreateRequest>() == 8);
-const _: () = assert!(size_of::<CreateRequest>() == 728);
+const _: () = assert!(size_of::<CreateRequest>() == 736);
 const _: () = assert!(core::mem::offset_of!(CreateRequest, landing) == 0);
 const _: () = assert!(core::mem::offset_of!(CreateRequest, fallback) == 8);
 const _: () = assert!(core::mem::offset_of!(CreateRequest, inventory_mark) == 104);
@@ -236,6 +238,7 @@ mod tests {
                 _pad: [0; 7],
             }); 3],
             ladder: [pod::LadderPair(LadderPair { key: 1, value: 2 }); 10],
+            curve_threshold: 0,
         }
     }
 

@@ -115,7 +115,7 @@ fn evaluate_candidate(
         inventory.abs_after,
         trade_step_u,
         pool.divisors,
-        pool.inventory_mark,
+        pool.curve_threshold,
         curve,
     )?;
     let oracle_value = oracle_band_value(converted.trade_step, &pool.divisors, &oracle)?;
@@ -463,6 +463,7 @@ mod tests {
             published_price: Fp48::new(2 * FP48_ONE),
             live_price: Fp48::ZERO,
             inventory_mark: 1_000_000,
+            curve_threshold: 1_000_000,
             curve_bands: [wide_curve_band(Fp48::new(FP48_ONE), 3); 3],
             oracle_bands: [wide_oracle_band(Fp48::new(FP48_ONE), Fp48::ZERO, 0); 3],
             divisors: DivisorPair {
@@ -533,6 +534,7 @@ mod tests {
             published_price: Fp48::new(2 * FP48_ONE),
             live_price: Fp48::ZERO,
             inventory_mark: 5_000_000,
+            curve_threshold: 0,
             curve_bands: [wide_curve_band(Fp48::new(FP48_ONE), 1); 3],
             oracle_bands: [wide_oracle_band(Fp48::ZERO, Fp48::ZERO, 1); 3],
             divisors: DivisorPair {
@@ -777,12 +779,13 @@ mod tests {
 
     #[test]
     fn finish_fails_when_four_steps_do_not_fit() {
-        // Mode 3 with the mark off makes the reverse slope steeper as the
+        // Mode 3 with the threshold off makes the reverse slope steeper as the
         // candidate shrinks, so each of the four steps still asks for more
         // than `amount_in`. A flat negative oracle addition does not: one
         // shrink then lands on a candidate that fits.
         let mut pool = section10_pool();
         pool.inventory_mark = 0;
+        pool.curve_threshold = 0;
         let mut index = 0usize;
         while index < 3 {
             pool.curve_bands[index].coefficient = Fp48::new(50 * FP48_ONE);

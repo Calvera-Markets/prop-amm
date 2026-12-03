@@ -523,6 +523,7 @@ fn create_request(keys: &Keys, live: bool) -> CreateRequest {
         curve: symmetric_curve(1).map(pod::CurveBand),
         oracle: contiguous_oracle().map(pod::OracleBand),
         ladder: valid_ladder().map(pod::LadderPair),
+        curve_threshold: 0,
     }
 }
 

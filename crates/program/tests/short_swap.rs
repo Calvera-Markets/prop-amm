@@ -368,6 +368,7 @@ fn install_quote(pool: &mut Pool, shape: &QuoteShape) {
     pool.scale_coefficient = 1_000;
     if matches!(shape, QuoteShape::Section10) {
         pool.inventory_mark = 1_000_000;
+        pool.curve_threshold = 1_000_000;
     }
     if matches!(shape, QuoteShape::OnMark) {
         pool.inventory_mark = 5_000_000;

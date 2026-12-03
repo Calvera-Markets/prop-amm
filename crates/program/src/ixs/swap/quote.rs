@@ -109,6 +109,7 @@ fn quote_pool_fields(pool: &Pool) -> Result<QuotePoolFields, PropammError> {
         published_price: pool.published_price(),
         live_price: pool.live_price(),
         inventory_mark: pool.inventory_mark,
+        curve_threshold: pool.curve_threshold,
         curve_bands: *pool.curve_bands(),
         oracle_bands: *pool.oracle_bands(),
         divisors: pool.divisors(),
@@ -189,6 +190,7 @@ mod tests {
     fn section10_pool() -> Pool {
         let mut pool = flat_pool();
         pool.inventory_mark = 1_000_000;
+        pool.curve_threshold = 1_000_000;
         pool.divisors = pod::DivisorPair(DivisorPair {
             first: 1i64 << 33,
             second: 1i64 << 33,

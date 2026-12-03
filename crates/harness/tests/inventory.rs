@@ -193,6 +193,7 @@ fn valid_create_request(keys: &PoolKeys) -> CreateRequest {
         curve: valid_curve().map(pod::CurveBand),
         oracle: valid_oracle().map(pod::OracleBand),
         ladder: valid_ladder().map(pod::LadderPair),
+        curve_threshold: 0,
     }
 }
 

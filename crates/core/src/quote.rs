@@ -153,9 +153,12 @@ pub struct QuotePoolFields {
     pub published_price: Fp48,
     /// Live price. Read from [`PoolPhase::LiveQuotes`].
     pub live_price: Fp48,
-    /// Inventory mark, mint B units, zero or positive. Subtracted from vault B;
-    /// a positive mark is the curve-value threshold.
+    /// Inventory mark, mint B units, zero or positive. Subtracted from vault B.
     pub inventory_mark: u64,
+    /// Curve threshold word. Zero turns the tangent path off. A nonzero word
+    /// turns it on when at least one absolute mark-adjusted distance is
+    /// strictly above this word.
+    pub curve_threshold: u64,
     /// Three curve bands.
     pub curve_bands: [CurveBand; 3],
     /// Three oracle bands.
@@ -280,6 +283,7 @@ mod tests {
             published_price: Fp48::new(2 << 48),
             live_price: Fp48::ZERO,
             inventory_mark: 1_000_000,
+            curve_threshold: 0,
             curve_bands: [sample_curve_band(); 3],
             oracle_bands: [sample_oracle_band(); 3],
             divisors: DivisorPair {
@@ -358,6 +362,7 @@ mod tests {
             published_price,
             live_price,
             inventory_mark,
+            curve_threshold,
             curve_bands,
             oracle_bands,
             divisors,
@@ -390,6 +395,7 @@ mod tests {
             published_price,
             live_price,
             inventory_mark,
+            curve_threshold,
             coefficient,
             low_edge,
             high_edge,

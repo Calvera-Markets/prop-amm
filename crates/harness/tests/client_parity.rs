@@ -71,6 +71,7 @@ struct PoolSpec {
     published: i128,
     live: i128,
     inventory_mark: u64,
+    curve_threshold: u64,
     curve: CurveBand,
     oracle: OracleBand,
     divisors: DivisorPair,
@@ -185,6 +186,7 @@ fn fresh_pool() -> PoolSpec {
         published: PRICE_TWO,
         live: PRICE_TWO,
         inventory_mark: 0,
+        curve_threshold: 0,
         curve: flat_curve(),
         oracle: flat_oracle(),
         divisors: DivisorPair {
@@ -262,6 +264,7 @@ fn zero_ladder() -> [LadderPair; LADDER_PAIR_COUNT] {
 fn section10_pool() -> PoolSpec {
     let mut spec = fresh_pool();
     spec.inventory_mark = 1_000_000;
+    spec.curve_threshold = 1_000_000;
     spec.curve = section10_curve();
     spec.oracle = section10_oracle();
     spec.divisors = DivisorPair {
@@ -282,6 +285,7 @@ fn quote_fields(spec: &PoolSpec) -> QuotePoolFields {
         published_price: Fp48::new(spec.published),
         live_price: Fp48::new(spec.live),
         inventory_mark: spec.inventory_mark,
+        curve_threshold: spec.curve_threshold,
         curve_bands: [spec.curve; CURVE_BAND_COUNT],
         oracle_bands: [spec.oracle; ORACLE_BAND_COUNT],
         divisors: spec.divisors,
@@ -1557,6 +1561,7 @@ fn fill_pool(world: &World, spec: &PoolSpec) -> Pool {
     pool.published_price = pod::Fp48(Fp48::new(spec.published));
     pool.live_price = pod::Fp48(Fp48::new(spec.live));
     pool.inventory_mark = spec.inventory_mark;
+    pool.curve_threshold = spec.curve_threshold;
     pool.live_slot = spec.live_slot;
     pool.max_age = spec.max_age;
     pool.quote_slot = spec.quote_slot;

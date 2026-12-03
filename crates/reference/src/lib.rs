@@ -237,7 +237,7 @@ pub fn oracle_mode(
 
 /// Mode scale used by the curve threshold chain (spec §10).
 ///
-/// Past the inventory-mark threshold, the quote extends the shaped curve
+/// Past the curve threshold, the quote extends the shaped curve
 /// value with this local slope of the same mode.
 pub fn mode_scale(value: impl Into<BigInt>, mode: u8) -> Result<BigInt, ReferenceError> {
     let value = value.into();
@@ -371,22 +371,23 @@ pub struct CurveBandValueInput {
     pub divisor_first: BigInt,
     /// Second band-divisor half.
     pub divisor_second: BigInt,
-    /// Inventory mark, also the threshold term.
-    pub mark: BigInt,
+    /// Curve threshold word. Zero turns the tangent path off.
+    pub threshold: BigInt,
     /// Curve mode `0` through `3`.
     pub mode: u8,
     /// Curve coefficient, raw `fp48`.
     pub coefficient: BigInt,
 }
 
-/// Curve band value, including the inventory-mark threshold chain (spec §10).
+/// Curve band value, including the threshold chain.
 ///
 /// `abs_before` and `abs_after` are the absolute mark-adjusted vault B
 /// balances. The divisor is the product of both positive halves. `q_before`
 /// truncates by that divisor, and `q_after` and the trade-step quotient ceil
-/// by it. A positive `mark` turns the threshold path on when both absolute
-/// balances sit strictly above the mark. Each raw quotient is compared with
-/// the threshold quotient before mode shaping. A zero before-distance leaves
+/// by it. A nonzero `threshold` turns the tangent path on when at least one
+/// absolute distance is strictly above it. A distance outside a non-negative
+/// `i64` is not above the threshold. Each raw quotient is compared with the
+/// threshold quotient before mode shaping. A zero before-distance leaves
 /// `q_before` at 0 and the slope is the shaped after-quotient divided by the
 /// trade-step quotient.
 pub fn curve_band_value(input: CurveBandValueInput) -> Result<BigInt, ReferenceError> {
@@ -402,8 +403,12 @@ pub fn curve_band_value(input: CurveBandValueInput) -> Result<BigInt, ReferenceE
         return Err(ReferenceError::ZeroCurveStep);
     }
 
-    let threshold =
-        reference_threshold(&input.abs_before, &input.abs_after, &input.mark, &divisor)?;
+    let threshold = reference_threshold(
+        &input.abs_before,
+        &input.abs_after,
+        &input.threshold,
+        &divisor,
+    )?;
     let v_before = reference_shaped(&q_before, input.mode, threshold.as_ref())?;
     let v_after = reference_shaped(&q_after, input.mode, threshold.as_ref())?;
     let diff = fitting_difference(&v_after, &v_before)?;
@@ -458,19 +463,30 @@ fn fits_i128(value: &BigInt) -> bool {
 fn reference_threshold(
     abs_before: &BigInt,
     abs_after: &BigInt,
-    mark: &BigInt,
+    threshold: &BigInt,
     divisor: &BigInt,
 ) -> Result<Option<BigInt>, ReferenceError> {
-    if mark.is_zero() || abs_before <= mark || abs_after <= mark {
+    if !tangent_enabled(abs_before, abs_after, threshold) {
         Ok(None)
     } else {
-        let quotient = trunc_div(mark << (FP48_BITS * 2), divisor.clone())?;
+        let quotient = trunc_div(threshold << (FP48_BITS * 2), divisor.clone())?;
         if quotient.is_positive() && fits_i128(&quotient) {
             Ok(Some(quotient))
         } else {
             Ok(None)
         }
     }
+}
+
+fn tangent_enabled(abs_before: &BigInt, abs_after: &BigInt, threshold: &BigInt) -> bool {
+    threshold.is_positive()
+        && threshold <= &BigInt::from(u64::MAX)
+        && (distance_above_threshold(abs_before, threshold)
+            || distance_above_threshold(abs_after, threshold))
+}
+
+fn distance_above_threshold(distance: &BigInt, threshold: &BigInt) -> bool {
+    !distance.is_negative() && distance <= &BigInt::from(i64::MAX) && distance > threshold
 }
 
 fn reference_shaped(
@@ -1101,14 +1117,14 @@ mod tests {
         let trade_step = u64::try_from(&input.trade_step).expect("trade_step fits u64");
         let first = i64::try_from(&input.divisor_first).expect("divisor first fits i64");
         let second = i64::try_from(&input.divisor_second).expect("divisor second fits i64");
-        let mark = u64::try_from(&input.mark).expect("mark fits u64");
+        let threshold = u64::try_from(&input.threshold).expect("threshold fits u64");
         let coefficient = i128::try_from(&input.coefficient).expect("coefficient fits i128");
         propamm_core::curve_band_value(
             abs_before,
             abs_after,
             trade_step,
             propamm_core::DivisorPair { first, second },
-            mark,
+            threshold,
             propamm_core::CurveBand {
                 coefficient: propamm_core::Fp48::new(coefficient),
                 low_edge: -2_000_000,
@@ -1234,7 +1250,7 @@ mod tests {
                 trade_step: BigInt::from(1_000_000),
                 divisor_first: half.clone(),
                 divisor_second: half.clone(),
-                mark: BigInt::from(1_000_000),
+                threshold: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
             })
@@ -1248,7 +1264,7 @@ mod tests {
                 trade_step: BigInt::from(999_237),
                 divisor_first: half.clone(),
                 divisor_second: half.clone(),
-                mark: BigInt::from(1_000_000),
+                threshold: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
             })
@@ -1262,7 +1278,7 @@ mod tests {
                 trade_step: BigInt::from(0),
                 divisor_first: half.clone(),
                 divisor_second: half.clone(),
-                mark: BigInt::from(1_000_000),
+                threshold: BigInt::from(1_000_000),
                 mode: 3,
                 coefficient: unit.clone(),
             }),
@@ -1275,7 +1291,7 @@ mod tests {
                 trade_step: BigInt::from(1_000_000),
                 divisor_first: BigInt::from(0),
                 divisor_second: BigInt::from(1),
-                mark: BigInt::from(0),
+                threshold: BigInt::from(0),
                 mode: 3,
                 coefficient: unit.clone(),
             }),
@@ -1288,7 +1304,7 @@ mod tests {
                 trade_step: BigInt::from(1_000_000),
                 divisor_first: half.clone(),
                 divisor_second: half,
-                mark: BigInt::from(0),
+                threshold: BigInt::from(0),
                 mode: 1,
                 coefficient: unit,
             })
@@ -1345,6 +1361,22 @@ mod tests {
             (4_000_000, 5_000_000, 1_000_000, 2, 3, 0),
             (8_000_000, 10_000_000, 2_000_000, 2, 2, 0),
             (1_000_000, 5_000_000, 1_000_000, 1, 1, 1_000_000),
+            (
+                1_000_000,
+                2_000_000,
+                1_000_000,
+                1i64 << 33,
+                1i64 << 33,
+                1_000_000,
+            ),
+            (
+                1u64 << 63,
+                (1u64 << 63) + (1u64 << 50),
+                1u64 << 50,
+                1i64 << 50,
+                1i64 << 50,
+                1u64 << 40,
+            ),
             (4_000_000, 1_000_000, 1_000_000, 1, 1, 1_000_000),
             (4_000_000, 5_000_000, 0, 1, 1, 1_000_000),
             (0, 5_000_000, 1_000_000, 1, 1, 0),
@@ -1358,7 +1390,7 @@ mod tests {
         let coefficients = [0i128, 1i128 << 48, (1i128 << 48) + 1, 2 * (1i128 << 48)];
         let mut i = 0usize;
         while i < cases.len() {
-            let (abs_before, abs_after, trade_step, first, second, mark) = cases[i];
+            let (abs_before, abs_after, trade_step, first, second, threshold) = cases[i];
             let mut mode = 0u8;
             while mode <= 4 {
                 let mut c = 0usize;
@@ -1370,13 +1402,13 @@ mod tests {
                         trade_step: BigInt::from(trade_step),
                         divisor_first: BigInt::from(first),
                         divisor_second: BigInt::from(second),
-                        mark: BigInt::from(mark),
+                        threshold: BigInt::from(threshold),
                         mode,
                         coefficient: BigInt::from(coefficient),
                     };
                     compare_curve(
                         &format!(
-                            "curve_band_value({abs_before}, {abs_after}, {trade_step}, {first}, {second}, {mark}, {mode}, {coefficient})"
+                            "curve_band_value({abs_before}, {abs_after}, {trade_step}, {first}, {second}, {threshold}, {mode}, {coefficient})"
                         ),
                         curve_band_value(input.clone()),
                         core_curve_band_value(&input),
@@ -2135,6 +2167,7 @@ mod tests {
             published_price: BigInt::from(input.pool.published_price.raw()),
             live_price: BigInt::from(input.pool.live_price.raw()),
             inventory_mark: input.pool.inventory_mark,
+            curve_threshold: input.pool.curve_threshold,
             curve_bands,
             oracle_bands,
             divisor_first: input.pool.divisors.first,
@@ -2200,6 +2233,7 @@ mod tests {
                 published_price: propamm_core::Fp48::new(2 * (1i128 << 48)),
                 live_price: propamm_core::Fp48::ZERO,
                 inventory_mark: 0,
+                curve_threshold: 0,
                 curve_bands: [zero_curve_band(); 3],
                 oracle_bands: [zero_oracle_band(); 3],
                 divisors: propamm_core::DivisorPair {
@@ -2311,6 +2345,7 @@ mod tests {
             5_000_000,
         );
         priced_curve.pool.inventory_mark = 1_000_000;
+        priced_curve.pool.curve_threshold = 1_000_000;
         priced_curve.pool.divisors = propamm_core::DivisorPair {
             first: 1i64 << 33,
             second: 1i64 << 33,
@@ -2465,6 +2500,7 @@ mod tests {
             published_price: BigInt::from(pool.published_price.raw()),
             live_price: BigInt::from(pool.live_price.raw()),
             inventory_mark: pool.inventory_mark,
+            curve_threshold: pool.curve_threshold,
             curve_bands,
             oracle_bands,
             divisor_first: pool.divisors.first,
@@ -2519,6 +2555,7 @@ mod tests {
             published_price: propamm_core::Fp48::new(2 * (1i128 << 48)),
             live_price: propamm_core::Fp48::ZERO,
             inventory_mark: 1_000_000,
+            curve_threshold: 1_000_000,
             curve_bands: [curve; 3],
             oracle_bands: [oracle; 3],
             divisors: propamm_core::DivisorPair {

@@ -1,17 +1,19 @@
-//! Curve band value and the inventory-mark threshold chain.
+//! Curve band value and the threshold chain.
 //!
 //! The selected curve band prices vault-B movement after the inventory mark
 //! is removed. The result is an `fp48` addend in the quote running total: a
 //! larger total raises the quote factor and lowers the amount the vault pays.
 //!
-//! Every raw quotient divides by the band divisor. A positive mark turns the
-//! threshold path on when both absolute mark-adjusted balances sit strictly
-//! above the mark. The threshold quotient truncates `mark << 96` by that same
-//! divisor. A quotient that does not fit, or that is not positive, turns the
-//! path off. Each raw quotient is compared with the threshold before mode
-//! shaping. A quotient that is strictly above the threshold keeps the shaped
-//! value at the threshold and extends it with the mode scale. A quotient
-//! equal to the threshold stays on the ordinary mode path.
+//! Every raw quotient divides by the band divisor. The threshold is its own
+//! unsigned word. A nonzero threshold turns the tangent path on when at least
+//! one absolute distance is strictly above it. A distance with the high bit
+//! set is not above the threshold. The threshold quotient truncates
+//! `threshold << 96` by the same divisor. A quotient that does not fit, or
+//! that is not positive, turns the path off. Each raw quotient is compared
+//! with that threshold quotient before mode shaping. A quotient that is
+//! strictly above it keeps the shaped value at the threshold and extends it
+//! with the mode scale. A quotient equal to the threshold stays on the
+//! ordinary mode path.
 
 use crate::error::CoreError;
 use crate::math::fp48::{ceil_div_wide, trunc_div_wide, trunc_shr48_wide, Fp48, FP48_FRAC_BITS};
@@ -27,8 +29,8 @@ const FP48_PRESHIFT: u32 = FP48_FRAC_BITS * 2;
 ///
 /// `abs_before` and `abs_after` are the absolute mark-adjusted vault B
 /// balances. `trade_step` is the unsigned mint-B trade size. `divisors` is
-/// the stored band-divisor pair. `mark` is the inventory mark, which is also
-/// the threshold term. `band` is the already selected curve band.
+/// the stored band-divisor pair. `threshold` is the curve threshold word, not
+/// the inventory mark. `band` is the already selected curve band.
 ///
 /// The divisor `D` is the product of both positive halves. The three raw
 /// quotients all divide by `D`:
@@ -49,7 +51,7 @@ pub fn curve_band_value(
     abs_after: u64,
     trade_step: u64,
     divisors: DivisorPair,
-    mark: u64,
+    threshold: u64,
     band: CurveBand,
 ) -> Result<Fp48, CoreError> {
     let divisor = positive_divisor(divisors)?;
@@ -60,7 +62,7 @@ pub fn curve_band_value(
         return Err(CoreError::ZeroCurveStep);
     }
 
-    let threshold = threshold_quotient(abs_before, abs_after, mark, divisor)?;
+    let threshold = threshold_quotient(abs_before, abs_after, threshold, divisor)?;
     let v_before = shaped_quotient(Fp48::new(q_before), band.mode, threshold)?;
     let v_after = shaped_quotient(Fp48::new(q_after), band.mode, threshold)?;
     let diff = checked_sub_i128(v_after.raw(), v_before.raw())?;
@@ -96,19 +98,28 @@ fn ceiling_quotient(amount: u64, divisor: i128) -> Result<i128, CoreError> {
 fn threshold_quotient(
     abs_before: u64,
     abs_after: u64,
-    mark: u64,
+    threshold: u64,
     divisor: i128,
 ) -> Result<Option<Fp48>, CoreError> {
-    if mark == 0 || abs_before <= mark || abs_after <= mark {
+    if threshold == 0
+        || (!distance_above_threshold(abs_before, threshold)
+            && !distance_above_threshold(abs_after, threshold))
+    {
         Ok(None)
     } else {
-        match truncating_quotient(mark, divisor) {
+        match truncating_quotient(threshold, divisor) {
             Ok(raw) if raw > 0 => Ok(Some(Fp48::new(raw))),
             Ok(_) => Ok(None),
             Err(CoreError::OutOfRange) => Ok(None),
             Err(err) => Err(err),
         }
     }
+}
+
+/// A distance is above the threshold when it is a non-negative `i64` and
+/// strictly greater than the threshold word.
+fn distance_above_threshold(distance: u64, threshold: u64) -> bool {
+    distance <= i64::MAX as u64 && distance > threshold
 }
 
 fn shaped_quotient(raw: Fp48, mode: u8, threshold: Option<Fp48>) -> Result<Fp48, CoreError> {
@@ -246,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn both_quotients_above_the_mark_take_the_chain() {
+    fn both_quotients_above_the_threshold_take_the_chain() {
         let with_mark = curve_band_value(
             4_000_000,
             5_000_000,
@@ -272,7 +283,7 @@ mod tests {
     #[test]
     fn quotient_equal_to_threshold_stays_on_mode() {
         // D = 2^100, so the raw quotient is `amount / 16`.
-        // mark 2^34 and abs_before 2^34+15 both truncate to 2^30.
+        // Threshold 2^34 and abs_before 2^34+15 both truncate to 2^30.
         // abs_after is 2^48 buckets higher, so only that side takes the chain.
         let divisors = DivisorPair {
             first: 1i64 << 50,
@@ -389,16 +400,53 @@ mod tests {
     }
 
     #[test]
-    fn threshold_requires_both_balances_strictly_above_mark() {
-        let both_above = curve_band_value(
-            4_000_000,
-            5_000_000,
-            1_000_000,
-            section10_divisors(),
-            1_000_000,
-            mode3_unit_band(),
-        )
-        .expect("both above");
+    fn penalty_does_not_drop_when_the_tangent_turns_on() {
+        // D = 2^96, so each raw quotient equals the distance. The threshold
+        // is 2^47, so a one-unit tangent extension survives the fp48 shift.
+        // The step that ends on the threshold stays on the plain curve.
+        // The next step is the one that turns the tangent on.
+        let divisors = DivisorPair {
+            first: 1i64 << 62,
+            second: 1i64 << 34,
+        };
+        let threshold = 1u64 << 47;
+        let mut mode = 1u8;
+        while mode <= 3 {
+            let plain = curve_band_value(
+                threshold - 1,
+                threshold,
+                1,
+                divisors,
+                threshold,
+                band_with(mode, FP48_ONE),
+            )
+            .expect("plain step");
+            let tangent = curve_band_value(
+                threshold,
+                threshold + 1,
+                1,
+                divisors,
+                threshold,
+                band_with(mode, FP48_ONE),
+            )
+            .expect("tangent step");
+            assert!(
+                plain.raw() > 0,
+                "mode {mode} plain penalty is not positive: {}",
+                plain.raw()
+            );
+            assert!(
+                tangent.raw() >= plain.raw(),
+                "mode {mode} penalty dropped from {} to {}",
+                plain.raw(),
+                tangent.raw()
+            );
+            mode += 1;
+        }
+    }
+
+    #[test]
+    fn one_distance_above_the_threshold_turns_the_chain_on() {
         let before_equal = curve_band_value(
             1_000_000,
             2_000_000,
@@ -406,9 +454,9 @@ mod tests {
             section10_divisors(),
             1_000_000,
             mode3_unit_band(),
-        )
-        .expect("before equal to mark");
-        let before_equal_mark_zero = curve_band_value(
+        );
+        assert_eq!(before_equal, Ok(fp(2_147_483_648_000_000)));
+        let before_equal_off = curve_band_value(
             1_000_000,
             2_000_000,
             1_000_000,
@@ -416,9 +464,8 @@ mod tests {
             0,
             mode3_unit_band(),
         )
-        .expect("before equal, mark zero");
-        assert_eq!(before_equal, before_equal_mark_zero);
-        assert_ne!(both_above, before_equal);
+        .expect("threshold off");
+        assert_ne!(before_equal.expect("before equal"), before_equal_off);
 
         let after_equal = curve_band_value(
             4_000_000,
@@ -427,18 +474,56 @@ mod tests {
             section10_divisors(),
             1_000_000,
             mode3_unit_band(),
+        );
+        assert_eq!(after_equal, Ok(fp(-6_442_450_944_000_000)));
+
+        let both_at_or_below = curve_band_value(
+            100,
+            1_000_000,
+            1_000,
+            section10_divisors(),
+            1_000_000,
+            mode3_unit_band(),
         )
-        .expect("after equal to mark");
-        let after_equal_mark_zero = curve_band_value(
-            4_000_000,
+        .expect("both at or below");
+        let both_off = curve_band_value(
+            100,
             1_000_000,
-            1_000_000,
+            1_000,
             section10_divisors(),
             0,
             mode3_unit_band(),
         )
-        .expect("after equal, mark zero");
-        assert_eq!(after_equal, after_equal_mark_zero);
+        .expect("threshold off");
+        assert_eq!(both_at_or_below, both_off);
+    }
+
+    #[test]
+    fn high_bit_distances_do_not_turn_the_chain_on() {
+        let divisors = DivisorPair {
+            first: 1i64 << 50,
+            second: 1i64 << 50,
+        };
+        let high = 1u64 << 63;
+        let with_threshold = curve_band_value(
+            high,
+            high + (1u64 << 50),
+            1u64 << 50,
+            divisors,
+            1u64 << 40,
+            mode3_unit_band(),
+        )
+        .expect("high bit");
+        let threshold_off = curve_band_value(
+            high,
+            high + (1u64 << 50),
+            1u64 << 50,
+            divisors,
+            0,
+            mode3_unit_band(),
+        )
+        .expect("threshold off");
+        assert_eq!(with_threshold, threshold_off);
     }
 
     #[test]

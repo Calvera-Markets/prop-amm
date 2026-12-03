@@ -4,7 +4,7 @@
 //! discriminator. The phase occupies the last eight bytes.
 
 /// Pool account size in bytes.
-pub const POOL_ACCOUNT_LEN: usize = 880;
+pub const POOL_ACCOUNT_LEN: usize = 888;
 
 /// First byte of a program-owned account. The pool stores its discriminator here.
 pub const ACCOUNT_DISCRIMINATOR_OFFSET: usize = 0;

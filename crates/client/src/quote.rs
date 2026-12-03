@@ -210,6 +210,7 @@ fn owned_pool(pool: &QuotePoolFields) -> QuotePoolFields {
         published_price: pool.published_price,
         live_price: pool.live_price,
         inventory_mark: pool.inventory_mark,
+        curve_threshold: pool.curve_threshold,
         curve_bands: pool.curve_bands,
         oracle_bands: pool.oracle_bands,
         divisors: pool.divisors,
@@ -269,6 +270,7 @@ mod tests {
             published_price: Fp48::new(published),
             live_price: Fp48::new(live),
             inventory_mark: 0,
+            curve_threshold: 0,
             curve_bands: [flat_curve(); 3],
             oracle_bands: [flat_oracle(); 3],
             divisors: DivisorPair {
@@ -287,6 +289,7 @@ mod tests {
     fn section10_pool() -> QuotePoolFields {
         let mut pool = flat_pool(PoolPhase::Created, 2 * FP48_ONE, 0);
         pool.inventory_mark = 1_000_000;
+        pool.curve_threshold = 1_000_000;
         pool.divisors = DivisorPair {
             first: 1i64 << 33,
             second: 1i64 << 33,

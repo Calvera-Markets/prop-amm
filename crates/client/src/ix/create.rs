@@ -111,6 +111,8 @@ pub struct CreatePoolRequest {
     pub oracle: [OracleBand; ORACLE_BAND_COUNT],
     /// Ten ladder pairs.
     pub ladder: [LadderPair; LADDER_PAIR_COUNT],
+    /// Curve threshold word stored on the pool. Zero turns the tangent path off.
+    pub curve_threshold: u64,
 }
 
 #[repr(C)]
@@ -137,6 +139,7 @@ struct WireCreateRequest {
     curve: [WireCurveBand; CURVE_BAND_COUNT],
     oracle: [WireOracleBand; ORACLE_BAND_COUNT],
     ladder: [WireLadderPair; LADDER_PAIR_COUNT],
+    curve_threshold: u64,
 }
 
 // SAFETY: `WireCreateRequest` is `repr(C)`, every field is `Pod`, and the
@@ -145,7 +148,7 @@ struct WireCreateRequest {
 unsafe impl Zeroable for WireCreateRequest {}
 unsafe impl Pod for WireCreateRequest {}
 
-const _: () = assert!(core::mem::size_of::<WireCreateRequest>() == 728);
+const _: () = assert!(core::mem::size_of::<WireCreateRequest>() == 736);
 const _: () = assert!(core::mem::align_of::<WireCreateRequest>() == 8);
 const _: () = assert!(core::mem::offset_of!(WireCreateRequest, landing) == 0);
 const _: () = assert!(core::mem::offset_of!(WireCreateRequest, fallback) == 8);
@@ -232,6 +235,7 @@ fn encode_create(request: &CreatePoolRequest) -> Vec<u8> {
         curve: wire_curve(&request.curve),
         oracle: wire_oracle(&request.oracle),
         ladder: wire_ladder(&request.ladder),
+        curve_threshold: request.curve_threshold,
     };
     pod_bytes(&wire)
 }
@@ -323,6 +327,7 @@ mod tests {
             curve: [curve; 3],
             oracle: [oracle; 3],
             ladder,
+            curve_threshold: 0,
         };
         let program = CreateRequest {
             landing: landing_byte,
@@ -346,6 +351,7 @@ mod tests {
             curve: [pod::CurveBand(curve); 3],
             oracle: [pod::OracleBand(oracle); 3],
             ladder: [pod::LadderPair(ladder[0]); 10],
+            curve_threshold: 0,
         };
         (client, program)
     }

@@ -122,9 +122,9 @@ mod tests {
     const OTHER_OWNER: Address = Address::new_from_array([9u8; 32]);
 
     #[test]
-    fn pool_layout_is_880_bytes() {
-        assert_eq!(POOL_ACCOUNT_LEN, 880);
-        assert_eq!(size_of::<Pool>(), 880);
+    fn pool_layout_is_888_bytes() {
+        assert_eq!(POOL_ACCOUNT_LEN, 888);
+        assert_eq!(size_of::<Pool>(), 888);
         let mut account = DummyAccount::pool(
             PROGRAM_ID,
             POOL_ACCOUNT_LEN,
@@ -132,7 +132,7 @@ mod tests {
         );
         let view = account.view();
         let loaded = PoolAccount::load(&view, &PROGRAM_ID).expect("valid pool account");
-        assert_eq!(loaded.as_bytes().len(), 880);
+        assert_eq!(loaded.as_bytes().len(), 888);
         assert_eq!(
             loaded.view().expect("pool view").discriminator.decode(),
             Some(AccountDiscriminator::Pool)

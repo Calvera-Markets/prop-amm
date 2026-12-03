@@ -178,6 +178,7 @@ fn valid_request(keys: &CreateKeys) -> CreateRequest {
         curve: valid_curve(1).map(pod::CurveBand),
         oracle: valid_oracle().map(pod::OracleBand),
         ladder: valid_ladder().map(pod::LadderPair),
+        curve_threshold: 0,
     }
 }
 

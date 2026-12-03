@@ -222,6 +222,7 @@ fn write_pool(
     pool.oracle = request.oracle;
     pool.divisors = request.divisors;
     pool.inventory_mark = request.inventory_mark as u64;
+    pool.curve_threshold = request.curve_threshold;
     pool.published_price = request.published_price;
     match phase {
         PoolPhase::Created => {

@@ -100,6 +100,7 @@ mod tests {
             curve: [curve; CURVE_BAND_COUNT],
             oracle: [oracle; ORACLE_BAND_COUNT],
             ladder: [LadderPair { key: 0, value: 0 }; LADDER_PAIR_COUNT],
+            curve_threshold: 0,
         }
     }
 
